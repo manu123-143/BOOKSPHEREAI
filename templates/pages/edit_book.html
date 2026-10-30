@@ -1,0 +1,174 @@
+{% extends "layouts/dashboard_base.html" %}
+
+{% block title %}
+Edit Book
+{% endblock %}
+
+{% block dashboard_content %}
+
+<div class="container">
+
+    <div class="card shadow-lg p-4 rounded-4">
+
+        <h2 class="mb-4">
+            ✏️ Edit Book
+        </h2>
+
+        <form method="POST">
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Book Title
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    name="title"
+                    value="{{ book.title }}"
+                    required>
+
+            </div>
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Author
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    name="author"
+                    value="{{ book.author }}"
+                    required>
+
+            </div>
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Genre
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    name="genre"
+                    value="{{ book.genre }}">
+
+            </div>
+
+            <div class="mb-3">
+
+                <label class="form-label">
+                    Status
+                </label>
+
+                <select
+                    class="form-select"
+                    name="status">
+
+                    <option value="Want to Read"
+                        {% if book.status=="Want to Read" %}selected{% endif %}>
+                        Want to Read
+                    </option>
+
+                    <option value="Reading"
+                        {% if book.status=="Reading" %}selected{% endif %}>
+                        Reading
+                    </option>
+
+                    <option value="Completed"
+                        {% if book.status=="Completed" %}selected{% endif %}>
+                        Completed
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="mb-4">
+
+                <label class="form-label">
+                    Reading Progress
+                </label>
+
+                <input
+                    type="range"
+                    class="form-range"
+                    min="0"
+                    max="100"
+                    name="progress"
+                    value="{{ book.progress }}"
+                    id="progressRange">
+
+                <div class="mt-2">
+
+                    <strong>
+
+                        <span id="progressValue">
+
+                            {{ book.progress }}
+
+                        </span> %
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+            <!-- Reading Notes -->
+
+            <div class="mb-4">
+
+                <label class="form-label">
+                    📝 Reading Notes
+                </label>
+
+                <textarea
+                    class="form-control"
+                    name="notes"
+                    rows="6"
+                    placeholder="Write your thoughts, favorite quotes, chapter summaries or anything about this book...">{{ book.notes }}</textarea>
+
+            </div>
+
+            <button
+                class="btn btn-success">
+
+                Save Changes
+
+            </button>
+
+            <a
+                href="{{ url_for('library') }}"
+                class="btn btn-secondary">
+
+                Cancel
+
+            </a>
+
+        </form>
+
+    </div>
+
+</div>
+
+<script>
+
+const slider = document.getElementById("progressRange");
+
+const value = document.getElementById("progressValue");
+
+slider.oninput = function () {
+
+    value.innerHTML = this.value;
+
+}
+
+</script>
+
+{% endblock %}

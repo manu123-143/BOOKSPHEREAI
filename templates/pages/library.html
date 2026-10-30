@@ -1,0 +1,518 @@
+{% extends "layouts/dashboard_base.html" %}
+
+{% block title %}
+My Library
+{% endblock %}
+
+{% block dashboard_content %}
+
+<style>
+    .library-page {
+        padding: 28px 0 60px;
+    }
+
+    .library-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-bottom: 28px;
+    }
+
+    .library-header h1 {
+        margin: 0 0 6px;
+        color: white;
+        font-size: clamp(2rem, 4vw, 2.8rem);
+        font-weight: 800;
+    }
+
+    .library-header p {
+        margin: 0;
+        color: #aaaabd;
+    }
+
+    .add-book-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 12px 20px;
+        border-radius: 13px;
+        background: linear-gradient(135deg, #6c63ff, #8f67ff);
+        color: white;
+        text-decoration: none;
+        font-weight: 800;
+        box-shadow: 0 14px 30px rgba(108, 99, 255, 0.25);
+        transition: 0.25s ease;
+    }
+
+    .add-book-button:hover {
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .library-filter-card {
+        padding: 18px;
+        margin-bottom: 26px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.055);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+    }
+
+    .library-filter-card .form-control,
+    .library-filter-card .form-select {
+        min-height: 48px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.95);
+    }
+
+    .book-card {
+        height: 100%;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 20px;
+        background: #ffffff;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
+        transition: 0.25s ease;
+    }
+
+    .book-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 24px 52px rgba(0, 0, 0, 0.3);
+    }
+
+    .book-cover-link {
+        display: block;
+        position: relative;
+        overflow: hidden;
+        background: #ececf4;
+    }
+
+    .book-cover {
+        width: 100%;
+        height: 310px;
+        display: block;
+        object-fit: cover;
+        transition: transform 0.35s ease;
+    }
+
+    .book-card:hover .book-cover {
+        transform: scale(1.035);
+    }
+
+    .details-overlay {
+        position: absolute;
+        inset: auto 14px 14px 14px;
+        padding: 10px 13px;
+        border-radius: 11px;
+        background: rgba(13, 13, 24, 0.86);
+        color: white;
+        text-align: center;
+        font-weight: 800;
+        opacity: 0;
+        transform: translateY(8px);
+        transition: 0.25s ease;
+    }
+
+    .book-cover-link:hover .details-overlay {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .book-card-body {
+        padding: 22px;
+    }
+
+    .book-title-link {
+        color: #1269e8;
+        text-decoration: none;
+    }
+
+    .book-title-link:hover {
+        color: #0a4ead;
+    }
+
+    .book-title {
+        min-height: 58px;
+        margin-bottom: 7px;
+        font-size: 1.4rem;
+        font-weight: 800;
+        line-height: 1.25;
+    }
+
+    .book-author {
+        color: #696979;
+        margin-bottom: 13px;
+    }
+
+    .book-genre {
+        display: inline-block;
+        max-width: 100%;
+        overflow: hidden;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: #1269e8;
+        color: white;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .book-divider {
+        margin: 18px 0;
+        border-color: rgba(0, 0, 0, 0.12);
+    }
+
+    .book-progress {
+        height: 14px;
+        overflow: hidden;
+        border-radius: 30px;
+        background: #e8e9ef;
+    }
+
+    .book-progress-bar {
+        height: 100%;
+        min-width: 0;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #6c63ff, #00bce7);
+        color: white;
+        font-size: 0.72rem;
+        text-align: center;
+    }
+
+    .book-card-footer {
+        padding: 0 22px 22px;
+        background: white;
+    }
+
+    .primary-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .secondary-actions {
+        display: grid;
+        grid-template-columns: auto 1fr 1fr;
+        gap: 10px;
+    }
+
+    .card-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 42px;
+        border-radius: 10px;
+        text-decoration: none;
+        font-weight: 750;
+    }
+
+    .details-button {
+        background: linear-gradient(135deg, #6c63ff, #00aee8);
+        color: white;
+    }
+
+    .details-button:hover {
+        color: white;
+    }
+
+    .favorite-button {
+        border: 1px solid #ffbb33;
+        color: #d49100;
+        background: white;
+    }
+
+    .edit-button {
+        background: #ffbd22;
+        color: #221c09;
+    }
+
+    .delete-button {
+        border: 0;
+        background: #e83e4d;
+        color: white;
+    }
+
+    .empty-library {
+        padding: 70px 25px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.055);
+        color: white;
+        text-align: center;
+    }
+
+    @media (max-width: 575px) {
+        .primary-actions,
+        .secondary-actions {
+            grid-template-columns: 1fr;
+        }
+
+        .book-cover {
+            height: 360px;
+        }
+    }
+</style>
+
+<section class="library-page">
+    <div class="container-fluid">
+
+        <header class="library-header">
+            <div>
+                <h1>📚 My Library</h1>
+                <p>Manage your collection and open the AI Reading Companion.</p>
+            </div>
+
+            <a href="{{ url_for('add_book') }}" class="add-book-button">
+                <i class="fa-solid fa-plus"></i>
+                Add Book
+            </a>
+        </header>
+
+        <form
+            method="GET"
+            action="{{ url_for('library') }}"
+            class="library-filter-card">
+
+            <div class="row g-3">
+                <div class="col-lg-8">
+                    <input
+                        type="text"
+                        class="form-control"
+                        name="search"
+                        placeholder="🔍 Search by title, author or genre..."
+                        value="{{ search or '' }}">
+                </div>
+
+                <div class="col-lg-3">
+                    <select class="form-select" name="status">
+                        <option value="All" {% if status == "All" %}selected{% endif %}>
+                            All Status
+                        </option>
+                        <option value="Want to Read" {% if status == "Want to Read" %}selected{% endif %}>
+                            Want to Read
+                        </option>
+                        <option value="Reading" {% if status == "Reading" %}selected{% endif %}>
+                            Reading
+                        </option>
+                        <option value="Completed" {% if status == "Completed" %}selected{% endif %}>
+                            Completed
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-lg-1 d-grid">
+                    <button type="submit" class="btn btn-success">
+                        Go
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        {% if books %}
+
+        <div class="row g-4">
+            {% for book in books %}
+
+            <div class="col-xl-4 col-md-6">
+                <article class="book-card">
+
+                    <a
+                        href="{{ url_for('book_details', book_id=book.id) }}"
+                        class="book-cover-link">
+
+                        {% if book.has_remote_cover %}
+                            <img
+                                src="{{ book.display_cover }}"
+                                class="book-cover"
+                                alt="{{ book.title }}"
+                                loading="lazy"
+                                onerror="this.onerror=null;this.src='{{ url_for('static', filename='uploads/default.png') }}';">
+                        {% else %}
+                            <img
+                                src="{{ url_for('static', filename='uploads/' + book.display_cover) }}"
+                                class="book-cover"
+                                alt="{{ book.title }}"
+                                loading="lazy"
+                                onerror="this.onerror=null;this.src='{{ url_for('static', filename='uploads/default.png') }}';">
+                        {% endif %}
+
+                        <span class="details-overlay">
+                            <i class="fa-solid fa-book-open"></i>
+                            Open Book Details
+                        </span>
+                    </a>
+
+                    <div class="book-card-body">
+                        <a
+                            href="{{ url_for('book_details', book_id=book.id) }}"
+                            class="book-title-link">
+
+                            <h2 class="book-title">{{ book.title }}</h2>
+                        </a>
+
+                        <p class="book-author">{{ book.author }}</p>
+
+                        <span class="book-genre">
+                            {{ book.genre or "General" }}
+                        </span>
+
+                        <hr class="book-divider">
+
+                        <p class="mb-2">
+                            <strong>Status:</strong>
+                            {{ book.status }}
+                        </p>
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <strong>Reading Progress</strong>
+                            <span>{{ book.progress or 0 }}%</span>
+                        </div>
+
+                        <div class="book-progress">
+                            <div
+                                class="book-progress-bar"
+                                style="width: {{ book.progress or 0 }}%;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <footer class="book-card-footer">
+                        <div class="primary-actions">
+                            <a
+                                href="{{ url_for('book_details', book_id=book.id) }}"
+                                class="card-action details-button">
+
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                AI Companion
+                            </a>
+
+                            <a
+                                href="{{ url_for('edit_book', book_id=book.id) }}"
+                                class="card-action edit-button">
+
+                                <i class="fa-solid fa-pen"></i>
+                                Edit
+                            </a>
+                        </div>
+
+                        <div class="secondary-actions">
+                            <a
+                                href="{{ url_for('favorite_book', book_id=book.id) }}"
+                                class="card-action favorite-button"
+                                title="Toggle favorite">
+
+                                {% if book.favorite %}
+                                    ⭐
+                                {% else %}
+                                    ☆
+                                {% endif %}
+                            </a>
+
+                            {% if book.preview_link %}
+                            <a
+                                href="{{ book.preview_link }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="card-action btn btn-outline-primary">
+
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                Preview
+                            </a>
+                            {% else %}
+                            <span class="card-action btn btn-outline-secondary disabled">
+                                No Preview
+                            </span>
+                            {% endif %}
+
+                            <button
+                                type="button"
+                                class="card-action delete-button"
+                                data-bs-toggle="modal"
+                                data-bs-target="#deleteModal{{ book.id }}">
+
+                                <i class="fa-solid fa-trash"></i>
+                                Delete
+                            </button>
+                        </div>
+                    </footer>
+                </article>
+            </div>
+
+            <div
+                class="modal fade"
+                id="deleteModal{{ book.id }}"
+                tabindex="-1"
+                aria-hidden="true">
+
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+
+                        <div class="modal-header">
+                            <h5 class="modal-title">Delete Book</h5>
+
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close">
+                            </button>
+                        </div>
+
+                        <div class="modal-body">
+                            Are you sure you want to delete
+                            <strong>{{ book.title }}</strong>?
+                        </div>
+
+                        <div class="modal-footer">
+                            <button
+                                type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+
+                                Cancel
+                            </button>
+
+                            <form
+                                action="{{ url_for('delete_book', book_id=book.id) }}"
+                                method="POST">
+
+                                <button type="submit" class="btn btn-danger">
+                                    Delete
+                                </button>
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            {% endfor %}
+        </div>
+
+        {% else %}
+
+        <div class="empty-library">
+            <i class="fa-solid fa-book fa-4x text-primary mb-4"></i>
+            <h3>Your library is empty</h3>
+            <p class="text-white-50">
+                Add your first book to begin your reading journey.
+            </p>
+
+            <a href="{{ url_for('add_book') }}" class="add-book-button mt-3">
+                <i class="fa-solid fa-plus"></i>
+                Add Your First Book
+            </a>
+        </div>
+
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}

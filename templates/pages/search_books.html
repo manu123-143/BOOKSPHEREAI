@@ -1,0 +1,553 @@
+{% extends "layouts/dashboard_base.html" %}
+
+{% block title %}
+Search Books
+{% endblock %}
+
+{% block dashboard_content %}
+
+<div class="container-fluid search-books-page">
+
+    <!-- Page Header -->
+    <section class="search-hero">
+
+        <div class="search-hero-content">
+
+            <span class="search-eyebrow">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                Powered by Google Books
+            </span>
+
+            <h1>
+                Discover your next
+                <span>great read.</span>
+            </h1>
+
+            <p>
+                Search millions of books, explore their details and save the
+                books you love directly to your personal library.
+            </p>
+
+            <form
+                method="GET"
+                action="{{ url_for('search_books') }}"
+                class="main-book-search"
+                id="bookSearchForm">
+
+                <div class="search-input-wrapper">
+
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+
+                    <input
+                        type="search"
+                        name="q"
+                        id="bookSearchInput"
+                        value="{{ query }}"
+                        placeholder="Search by title, author, ISBN or genre..."
+                        autocomplete="off"
+                        required>
+
+                    {% if query %}
+                    <a
+                        href="{{ url_for('search_books') }}"
+                        class="clear-search"
+                        title="Clear search">
+
+                        <i class="fa-solid fa-xmark"></i>
+
+                    </a>
+                    {% endif %}
+
+                    <button type="submit" id="searchButton">
+
+                        <span class="search-button-text">
+                            Search Books
+                        </span>
+
+                        <span class="search-button-loading d-none">
+                            <i class="fa-solid fa-spinner fa-spin"></i>
+                            Searching
+                        </span>
+
+                    </button>
+
+                </div>
+
+            </form>
+
+            <!-- Quick Search Suggestions -->
+            <div class="quick-searches">
+
+                <span>Try:</span>
+
+                <button type="button" data-query="Artificial Intelligence">
+                    Artificial Intelligence
+                </button>
+
+                <button type="button" data-query="Cybersecurity">
+                    Cybersecurity
+                </button>
+
+                <button type="button" data-query="Fantasy">
+                    Fantasy
+                </button>
+
+                <button type="button" data-query="Self improvement">
+                    Self Improvement
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="search-hero-visual">
+
+            <div class="floating-search-card card-one">
+                <i class="fa-solid fa-book-open"></i>
+                <span>Discover</span>
+            </div>
+
+            <div class="floating-search-card card-two">
+                <i class="fa-solid fa-heart"></i>
+                <span>Save</span>
+            </div>
+
+            <div class="floating-search-card card-three">
+                <i class="fa-solid fa-brain"></i>
+                <span>Learn</span>
+            </div>
+
+            <div class="hero-orb"></div>
+
+        </div>
+
+    </section>
+
+    {% if query %}
+
+    <!-- Results Header -->
+    <section class="results-heading">
+
+        <div>
+
+            <p class="results-label">
+                Search results
+            </p>
+
+            <h2>
+                Books matching
+                <span>“{{ query }}”</span>
+            </h2>
+
+        </div>
+
+        <div class="results-count">
+
+            <i class="fa-solid fa-book"></i>
+
+            {{ books|length }}
+            {% if books|length == 1 %}
+                result
+            {% else %}
+                results
+            {% endif %}
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+    {% if books %}
+
+    <!-- Book Results -->
+    <section class="google-books-grid">
+
+        {% for book in books %}
+
+        <article class="google-book-card">
+
+            <div class="book-cover-section">
+
+                {% set book_cover =
+                    book.thumbnail
+                    if book.thumbnail
+                    else book.cover_url
+                    if book.cover_url is defined and book.cover_url
+                    else ''
+                %}
+
+                {% if book_cover %}
+
+                <img
+                    src="{{ book_cover }}"
+                    alt="{{ book.title }}"
+                    class="google-book-cover"
+                    loading="lazy"
+                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+
+                <div class="cover-placeholder" style="display:none;">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span>No cover available</span>
+                </div>
+
+                {% else %}
+
+                <div class="cover-placeholder">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span>No cover available</span>
+                </div>
+
+                {% endif %}
+
+                <div class="book-source-badge">
+                    <i class="fa-brands fa-google"></i>
+                    Google Books
+                </div>
+
+            </div>
+
+            <div class="google-book-content">
+
+                <div class="book-card-top">
+
+                    <span class="book-category">
+
+                        {% if book.genre %}
+                            {{ book.genre }}
+                        {% elif book.categories is defined and book.categories %}
+                            {{ book.categories }}
+                        {% else %}
+                            General
+                        {% endif %}
+
+                    </span>
+
+                    {% if book.language %}
+                    <span class="book-language">
+                        {{ book.language|upper }}
+                    </span>
+                    {% endif %}
+
+                </div>
+
+                <h3 title="{{ book.title }}">
+                    {{ book.title }}
+                </h3>
+
+                <p class="book-author">
+                    <i class="fa-solid fa-feather-pointed"></i>
+                    {{ book.author or "Unknown Author" }}
+                </p>
+
+                <div class="book-metadata">
+
+                    {% if book.publisher %}
+
+                    <span>
+                        <i class="fa-solid fa-building"></i>
+                        {{ book.publisher }}
+                    </span>
+
+                    {% endif %}
+
+                    {% if book.published_date %}
+
+                    <span>
+                        <i class="fa-regular fa-calendar"></i>
+                        {{ book.published_date }}
+                    </span>
+
+                    {% endif %}
+
+                    {% if book.page_count %}
+
+                    <span>
+                        <i class="fa-regular fa-file-lines"></i>
+                        {{ book.page_count }} pages
+                    </span>
+
+                    {% endif %}
+
+                </div>
+
+                <p class="book-description">
+
+                    {% if book.description %}
+
+                        {{ book.description|striptags|truncate(220, true, '...') }}
+
+                    {% else %}
+
+                        No description is currently available for this book.
+
+                    {% endif %}
+
+                </p>
+
+                <div class="book-card-actions">
+
+                    <form
+                        method="POST"
+                        action="{{ url_for('save_google_book') }}"
+                        class="save-google-book-form">
+
+                        <input
+                            type="hidden"
+                            name="google_book_id"
+                            value="{{ book.google_book_id or book.id }}">
+
+                        <button
+                            type="submit"
+                            class="save-book-button">
+
+                            <span class="save-default-text">
+                                <i class="fa-solid fa-plus"></i>
+                                Add to Library
+                            </span>
+
+                            <span class="save-loading-text d-none">
+                                <i class="fa-solid fa-spinner fa-spin"></i>
+                                Adding
+                            </span>
+
+                        </button>
+
+                    </form>
+
+                    {% if book.preview_link %}
+
+                    <a
+                        href="{{ book.preview_link }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="preview-book-button">
+
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        Preview
+
+                    </a>
+
+                    {% else %}
+
+                    <button
+                        type="button"
+                        class="preview-book-button unavailable"
+                        disabled>
+
+                        <i class="fa-solid fa-eye-slash"></i>
+                        No Preview
+
+                    </button>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </article>
+
+        {% endfor %}
+
+    </section>
+
+    {% elif query %}
+
+    <!-- No Results -->
+    <section class="search-empty-state">
+
+        <div class="empty-icon">
+            <i class="fa-solid fa-book-open-reader"></i>
+        </div>
+
+        <h2>No books found</h2>
+
+        <p>
+            We couldn't find any books matching
+            <strong>“{{ query }}”</strong>.
+            Try another title, author, ISBN or genre.
+        </p>
+
+        <button
+            type="button"
+            class="empty-search-button"
+            id="focusSearchButton">
+
+            <i class="fa-solid fa-magnifying-glass"></i>
+            Try another search
+
+        </button>
+
+    </section>
+
+    {% else %}
+
+    <!-- Initial State -->
+    <section class="search-discovery-section">
+
+        <div class="discovery-heading">
+
+            <span>Start exploring</span>
+
+            <h2>What are you interested in?</h2>
+
+            <p>
+                Choose a category or type your own search above.
+            </p>
+
+        </div>
+
+        <div class="discovery-grid">
+
+            <button
+                type="button"
+                class="discovery-card"
+                data-query="Fiction bestsellers">
+
+                <div class="discovery-icon">
+                    <i class="fa-solid fa-dragon"></i>
+                </div>
+
+                <h3>Fiction</h3>
+                <p>Explore unforgettable stories and worlds.</p>
+
+            </button>
+
+            <button
+                type="button"
+                class="discovery-card"
+                data-query="Computer programming">
+
+                <div class="discovery-icon">
+                    <i class="fa-solid fa-code"></i>
+                </div>
+
+                <h3>Technology</h3>
+                <p>Learn programming, AI and modern technology.</p>
+
+            </button>
+
+            <button
+                type="button"
+                class="discovery-card"
+                data-query="Cybersecurity ethical hacking">
+
+                <div class="discovery-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+
+                <h3>Cybersecurity</h3>
+                <p>Discover ethical hacking and digital security.</p>
+
+            </button>
+
+            <button
+                type="button"
+                class="discovery-card"
+                data-query="Personal development">
+
+                <div class="discovery-icon">
+                    <i class="fa-solid fa-seedling"></i>
+                </div>
+
+                <h3>Personal Growth</h3>
+                <p>Build better habits, focus and confidence.</p>
+
+            </button>
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const searchForm = document.getElementById("bookSearchForm");
+    const searchInput = document.getElementById("bookSearchInput");
+    const searchButton = document.getElementById("searchButton");
+    const searchText = document.querySelector(".search-button-text");
+    const searchLoading = document.querySelector(".search-button-loading");
+    const focusSearchButton = document.getElementById("focusSearchButton");
+
+    const quickSearchButtons = document.querySelectorAll(
+        ".quick-searches button, .discovery-card"
+    );
+
+    quickSearchButtons.forEach(function (button) {
+
+        button.addEventListener("click", function () {
+
+            const query = button.dataset.query;
+
+            if (!query) {
+                return;
+            }
+
+            searchInput.value = query;
+            searchForm.requestSubmit();
+
+        });
+
+    });
+
+    if (searchForm) {
+
+        searchForm.addEventListener("submit", function () {
+
+            if (!searchInput.value.trim()) {
+                searchInput.focus();
+                return;
+            }
+
+            searchButton.disabled = true;
+            searchText.classList.add("d-none");
+            searchLoading.classList.remove("d-none");
+
+        });
+
+    }
+
+    document
+        .querySelectorAll(".save-google-book-form")
+        .forEach(function (form) {
+
+            form.addEventListener("submit", function () {
+
+                const button = form.querySelector(".save-book-button");
+                const defaultText = form.querySelector(".save-default-text");
+                const loadingText = form.querySelector(".save-loading-text");
+
+                button.disabled = true;
+                defaultText.classList.add("d-none");
+                loadingText.classList.remove("d-none");
+
+            });
+
+        });
+
+    if (focusSearchButton) {
+
+        focusSearchButton.addEventListener("click", function () {
+
+            window.scrollTo({
+                top: 0,
+                behavior: "smooth"
+            });
+
+            setTimeout(function () {
+                searchInput.focus();
+            }, 400);
+
+        });
+
+    }
+
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,642 @@
+{% extends "layouts/dashboard_base.html" %}
+
+{% block title %}
+Dashboard | BookSphere AI
+{% endblock %}
+
+{% block dashboard_content %}
+
+<div class="dashboard-page">
+
+    <!-- Welcome Banner -->
+
+    <section class="dashboard-welcome-card">
+
+        <div class="dashboard-welcome-content">
+
+            <span class="dashboard-welcome-label">
+                <i class="fa-solid fa-sparkles"></i>
+                Your reading workspace
+            </span>
+
+            <h1>
+                <span id="dashboardGreeting">Welcome back</span>,
+                {{ current_user.username }}
+            </h1>
+
+            <p>
+                Continue your reading journey, explore new books and
+                keep moving toward your goals.
+            </p>
+
+            <div class="dashboard-welcome-actions">
+
+                <a
+                    href="{{ url_for('add_book') }}"
+                    class="dashboard-primary-button">
+
+                    <i class="fa-solid fa-plus"></i>
+                    Add a Book
+
+                </a>
+
+                <a
+                    href="{{ url_for('search_books') }}"
+                    class="dashboard-secondary-button">
+
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    Discover Books
+
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="dashboard-welcome-visual">
+
+            <div class="welcome-orbit orbit-one"></div>
+            <div class="welcome-orbit orbit-two"></div>
+
+            <div class="welcome-book-icon">
+                <i class="fa-solid fa-book-open-reader"></i>
+            </div>
+
+            <div class="welcome-floating-badge badge-books">
+                <i class="fa-solid fa-book"></i>
+                {{ total_books|default(0) }} books
+            </div>
+
+            <div class="welcome-floating-badge badge-progress">
+                <i class="fa-solid fa-chart-line"></i>
+                {{ average_progress|default(0) }}% progress
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- Quick Actions -->
+
+    <section class="dashboard-section">
+
+        <div class="dashboard-section-heading">
+
+            <div>
+                <span>Shortcuts</span>
+                <h2>Quick actions</h2>
+            </div>
+
+        </div>
+
+        <div class="dashboard-quick-grid">
+
+            <a
+                href="{{ url_for('add_book') }}"
+                class="dashboard-quick-card">
+
+                <div class="quick-card-icon">
+                    <i class="fa-solid fa-book-medical"></i>
+                </div>
+
+                <div>
+                    <h3>Add Book</h3>
+                    <p>Add a book manually to your library.</p>
+                </div>
+
+                <i class="fa-solid fa-arrow-right quick-card-arrow"></i>
+
+            </a>
+
+            <a
+                href="{{ url_for('search_books') }}"
+                class="dashboard-quick-card">
+
+                <div class="quick-card-icon">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </div>
+
+                <div>
+                    <h3>Search Books</h3>
+                    <p>Explore millions of books online.</p>
+                </div>
+
+                <i class="fa-solid fa-arrow-right quick-card-arrow"></i>
+
+            </a>
+
+            <a
+                href="#"
+                class="dashboard-quick-card">
+
+                <div class="quick-card-icon">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+
+                <div>
+                    <h3>AI Assistant</h3>
+                    <p>Get summaries and reading guidance.</p>
+                </div>
+
+                <i class="fa-solid fa-arrow-right quick-card-arrow"></i>
+
+            </a>
+
+            <a
+                href="{{ url_for('goals') }}"
+                class="dashboard-quick-card">
+
+                <div class="quick-card-icon">
+                    <i class="fa-solid fa-bullseye"></i>
+                </div>
+
+                <div>
+                    <h3>Reading Goals</h3>
+                    <p>Review and manage your goals.</p>
+                </div>
+
+                <i class="fa-solid fa-arrow-right quick-card-arrow"></i>
+
+            </a>
+
+        </div>
+
+    </section>
+
+    <!-- Statistics -->
+
+    <section class="dashboard-section">
+
+        <div class="dashboard-section-heading">
+
+            <div>
+                <span>Overview</span>
+                <h2>Your reading statistics</h2>
+            </div>
+
+        </div>
+
+        <div class="dashboard-stat-grid">
+
+            <article class="dashboard-stat-card">
+
+                <div class="dashboard-stat-icon">
+                    <i class="fa-solid fa-book"></i>
+                </div>
+
+                <div>
+                    <span>Total Books</span>
+
+                    <strong
+                        class="dashboard-counter"
+                        data-count="{{ total_books|default(0) }}">
+                        0
+                    </strong>
+
+                    <small>Your complete library</small>
+                </div>
+
+            </article>
+
+            <article class="dashboard-stat-card">
+
+                <div class="dashboard-stat-icon">
+                    <i class="fa-solid fa-book-open"></i>
+                </div>
+
+                <div>
+                    <span>Currently Reading</span>
+
+                    <strong
+                        class="dashboard-counter"
+                        data-count="{{ reading|default(0) }}">
+                        0
+                    </strong>
+
+                    <small>Books in progress</small>
+                </div>
+
+            </article>
+
+            <article class="dashboard-stat-card">
+
+                <div class="dashboard-stat-icon">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+
+                <div>
+                    <span>Completed</span>
+
+                    <strong
+                        class="dashboard-counter"
+                        data-count="{{ completed|default(0) }}">
+                        0
+                    </strong>
+
+                    <small>Finished books</small>
+                </div>
+
+            </article>
+
+            <article class="dashboard-stat-card">
+
+                <div class="dashboard-stat-icon">
+                    <i class="fa-solid fa-bookmark"></i>
+                </div>
+
+                <div>
+                    <span>Want to Read</span>
+
+                    <strong
+                        class="dashboard-counter"
+                        data-count="{{ want_to_read|default(0) }}">
+                        0
+                    </strong>
+
+                    <small>Saved for later</small>
+                </div>
+
+            </article>
+
+        </div>
+
+    </section>
+
+    <!-- Progress and Streak -->
+
+    <section class="dashboard-section">
+
+        <div class="dashboard-progress-layout">
+
+            <article class="dashboard-panel dashboard-progress-card">
+
+                <div class="dashboard-panel-heading">
+
+                    <div>
+                        <span>Reading progress</span>
+                        <h2>Overall completion</h2>
+                    </div>
+
+                    <div class="dashboard-progress-value">
+                        {{ average_progress|default(0) }}%
+                    </div>
+
+                </div>
+
+                <div class="dashboard-progress-track">
+
+                    <div
+                        class="dashboard-progress-fill"
+                        data-progress="{{ average_progress|default(0) }}">
+                    </div>
+
+                </div>
+
+                <div class="dashboard-progress-footer">
+
+                    <span>
+                        <i class="fa-solid fa-book-open"></i>
+                        {{ completed|default(0) }} completed
+                    </span>
+
+                    <span>
+                        <i class="fa-solid fa-spinner"></i>
+                        {{ reading|default(0) }} in progress
+                    </span>
+
+                </div>
+
+            </article>
+
+            <article class="dashboard-panel dashboard-streak-card">
+
+                <div class="streak-icon">
+                    <i class="fa-solid fa-fire"></i>
+                </div>
+
+                <div>
+
+                    <span class="streak-label">
+                        Reading momentum
+                    </span>
+
+                    <h2>
+                        Keep your streak alive
+                    </h2>
+
+                    <p>
+                        Read a few pages today and continue building
+                        your reading habit.
+                    </p>
+
+                    <a href="{{ url_for('library') }}">
+                        Continue reading
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+
+                </div>
+
+            </article>
+
+        </div>
+
+    </section>
+
+    <!-- Charts -->
+
+    <section class="dashboard-section">
+
+        <div class="dashboard-section-heading">
+
+            <div>
+                <span>Analytics</span>
+                <h2>Understand your library</h2>
+            </div>
+
+            <a
+                href="{{ url_for('analytics') }}"
+                class="dashboard-text-link">
+
+                View full analytics
+                <i class="fa-solid fa-arrow-right"></i>
+
+            </a>
+
+        </div>
+
+        <div class="dashboard-chart-grid">
+
+            <article class="dashboard-panel dashboard-chart-card">
+
+                <div class="dashboard-panel-heading">
+
+                    <div>
+                        <span>Book status</span>
+                        <h3>Reading distribution</h3>
+                    </div>
+
+                    <div class="chart-heading-icon">
+                        <i class="fa-solid fa-chart-pie"></i>
+                    </div>
+
+                </div>
+
+                <div class="dashboard-chart-wrapper">
+                    <canvas id="statusChart"></canvas>
+                </div>
+
+            </article>
+
+            <article class="dashboard-panel dashboard-chart-card">
+
+                <div class="dashboard-panel-heading">
+
+                    <div>
+                        <span>Genres</span>
+                        <h3>Genre distribution</h3>
+                    </div>
+
+                    <div class="chart-heading-icon">
+                        <i class="fa-solid fa-chart-column"></i>
+                    </div>
+
+                </div>
+
+                <div class="dashboard-chart-wrapper">
+                    <canvas id="genreChart"></canvas>
+                </div>
+
+            </article>
+
+        </div>
+
+    </section>
+
+    <!-- Recent Books and AI Insight -->
+
+    <section class="dashboard-section">
+
+        <div class="dashboard-bottom-grid">
+
+            <article class="dashboard-panel dashboard-recent-panel">
+
+                <div class="dashboard-panel-heading">
+
+                    <div>
+                        <span>Your library</span>
+                        <h2>Recently added books</h2>
+                    </div>
+
+                    <a
+                        href="{{ url_for('library') }}"
+                        class="dashboard-text-link">
+
+                        View library
+                        <i class="fa-solid fa-arrow-right"></i>
+
+                    </a>
+
+                </div>
+
+                {% if books %}
+
+                    <div class="dashboard-book-list">
+
+                        {% for book in books[:5] %}
+
+                            <div class="dashboard-book-item">
+
+                                <div class="dashboard-book-cover">
+
+                                    {% if book.has_remote_cover %}
+
+                                        <img
+                                            src="{{ book.display_cover }}"
+                                            alt="{{ book.title }} cover"
+                                            loading="lazy">
+
+                                    {% else %}
+
+                                        <img
+                                            src="{{ url_for(
+                                                'static',
+                                                filename='uploads/' ~ book.display_cover
+                                            ) }}"
+                                            alt="{{ book.title }} cover"
+                                            loading="lazy">
+
+                                    {% endif %}
+
+                                </div>
+
+                                <div class="dashboard-book-details">
+
+                                    <h3>{{ book.title }}</h3>
+
+                                    <p>
+                                        {{ book.author or 'Unknown author' }}
+                                    </p>
+
+                                    <div class="dashboard-book-meta">
+
+                                        <span>
+                                            {{ book.status or 'Want to Read' }}
+                                        </span>
+
+                                        {% if book.progress is defined %}
+
+                                            <span>
+                                                {{ book.progress|default(0) }}%
+                                            </span>
+
+                                        {% endif %}
+
+                                    </div>
+
+                                </div>
+
+                                <a
+                                    href="{{ url_for(
+                                        'book_details',
+                                        book_id=book.id
+                                    ) }}"
+                                    class="dashboard-book-action"
+                                    aria-label="View {{ book.title }}">
+
+                                    <i class="fa-solid fa-chevron-right"></i>
+
+                                </a>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% else %}
+
+                    <div class="dashboard-empty-state">
+
+                        <div class="dashboard-empty-icon">
+                            <i class="fa-solid fa-book-open"></i>
+                        </div>
+
+                        <h3>Your library is waiting</h3>
+
+                        <p>
+                            Add your first book to start tracking your
+                            reading journey.
+                        </p>
+
+                        <a
+    href="#"
+    class="dashboard-ai-button">
+
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            Find Your First Book
+
+                        </a>
+
+                    </div>
+
+                {% endif %}
+
+            </article>
+
+            <article class="dashboard-panel dashboard-ai-insight">
+
+                <div class="ai-insight-badge">
+
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    BookSphere AI
+
+                </div>
+
+                <div class="ai-insight-icon">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+
+                <h2>Your reading insight</h2>
+
+                {% if total_books|default(0) > 0 %}
+
+                    <p>
+                        You currently have
+                        <strong>{{ total_books|default(0) }} books</strong>
+                        in your library, with
+                        <strong>{{ completed|default(0) }}</strong>
+                        completed.
+                    </p>
+
+                    {% if reading|default(0) > 0 %}
+
+                        <p>
+                            Keep progressing through your active books
+                            before adding too many new titles.
+                        </p>
+
+                    {% elif want_to_read|default(0) > 0 %}
+
+                        <p>
+                            Choose one book from your reading list and
+                            begin a new reading session today.
+                        </p>
+
+                    {% else %}
+
+                        <p>
+                            Explore a new genre to keep your reading
+                            journey diverse and interesting.
+                        </p>
+
+                    {% endif %}
+
+                {% else %}
+
+                    <p>
+                        Add a few books first. BookSphere AI will then
+                        provide insights based on your reading activity.
+                    </p>
+
+                {% endif %}
+
+               <a href="#" class="dashboard-quick-card">
+
+                    Ask BookSphere AI
+                    <i class="fa-solid fa-arrow-right"></i>
+
+                </a>
+
+            </article>
+
+        </div>
+
+    </section>
+
+    <!-- Quote -->
+
+    <section class="dashboard-quote-card">
+
+        <i class="fa-solid fa-quote-left"></i>
+
+        <blockquote>
+            A reader lives a thousand lives before he dies.
+        </blockquote>
+
+        <span>George R. R. Martin</span>
+
+    </section>
+
+</div>
+
+<script>
+window.bookSphereDashboardData = {{ {
+    'reading': reading|default(0),
+    'completed': completed|default(0),
+    'wantToRead': want_to_read|default(0),
+    'genreLabels': genre_labels|default([]),
+    'genreValues': genre_values|default([])
+}|tojson }};
+</script>
+
+{% endblock %}

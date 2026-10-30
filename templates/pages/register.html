@@ -1,0 +1,654 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}
+Register | BookSphere AI
+{% endblock %}
+
+{% block content %}
+
+<section class="auth-page register-page">
+
+    <div class="auth-background-shape shape-one"></div>
+    <div class="auth-background-shape shape-two"></div>
+
+    <div class="container">
+
+        <div class="auth-card register-auth-card">
+
+            <div class="auth-brand-icon">
+                <i class="fa-solid fa-user-plus"></i>
+            </div>
+
+            <div class="auth-heading">
+
+                <span>Join BookSphere</span>
+
+                <h1>Create your account</h1>
+
+                <p>
+                    Start building your personal library and track your
+                    complete reading journey.
+                </p>
+
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+
+                {% if messages %}
+
+                    {% for category, message in messages %}
+
+                        <div
+                            class="alert alert-{{ category }} auth-alert alert-dismissible fade show"
+                            role="alert">
+
+                            {{ message }}
+
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Close">
+                            </button>
+
+                        </div>
+
+                    {% endfor %}
+
+                {% endif %}
+
+            {% endwith %}
+
+            <form
+                method="POST"
+                class="auth-form register-form"
+                novalidate>
+
+                {{ form.hidden_tag() }}
+
+                <!-- Username -->
+
+                <div class="auth-form-group">
+
+                    {{ form.username.label }}
+
+                    <div class="auth-input-wrapper">
+
+                        <i class="fa-regular fa-user"></i>
+
+                        {{ form.username(
+                            class="auth-input" +
+                            (" auth-input-error" if form.username.errors else ""),
+                            placeholder="Choose a username",
+                            autocomplete="username",
+                            id="username"
+                        ) }}
+
+                    </div>
+
+                    {% if form.username.errors %}
+
+                        <div class="auth-field-errors">
+
+                            {% for error in form.username.errors %}
+
+                                <span>
+                                    <i class="fa-solid fa-circle-exclamation"></i>
+                                    {{ error }}
+                                </span>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+                <!-- Email -->
+
+                <div class="auth-form-group">
+
+                    {{ form.email.label }}
+
+                    <div class="auth-input-wrapper">
+
+                        <i class="fa-regular fa-envelope"></i>
+
+                        {{ form.email(
+                            class="auth-input" +
+                            (" auth-input-error" if form.email.errors else ""),
+                            placeholder="Enter your email address",
+                            autocomplete="email",
+                            id="email"
+                        ) }}
+
+                    </div>
+
+                    {% if form.email.errors %}
+
+                        <div class="auth-field-errors">
+
+                            {% for error in form.email.errors %}
+
+                                <span>
+                                    <i class="fa-solid fa-circle-exclamation"></i>
+                                    {{ error }}
+                                </span>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+                <!-- Password -->
+
+                <div class="auth-form-group">
+
+                    {{ form.password.label }}
+
+                    <div class="auth-input-wrapper">
+
+                        <i class="fa-solid fa-lock"></i>
+
+                        {{ form.password(
+                            class="auth-input" +
+                            (" auth-input-error" if form.password.errors else ""),
+                            placeholder="Create a strong password",
+                            autocomplete="new-password",
+                            id="registerPassword"
+                        ) }}
+
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            data-password-target="registerPassword"
+                            aria-label="Show password">
+
+                            <i class="fa-regular fa-eye"></i>
+
+                        </button>
+
+                    </div>
+
+                    <div class="password-strength-wrapper">
+
+                        <div class="password-strength-track">
+
+                            <div
+                                class="password-strength-bar"
+                                id="passwordStrengthBar">
+                            </div>
+
+                        </div>
+
+                        <div class="password-strength-details">
+
+                            <span id="passwordStrengthText">
+                                Password strength
+                            </span>
+
+                            <span id="passwordStrengthLabel">
+                                Not entered
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="password-requirements">
+
+                        <span data-rule="length">
+                            <i class="fa-solid fa-circle"></i>
+                            At least 8 characters
+                        </span>
+
+                        <span data-rule="uppercase">
+                            <i class="fa-solid fa-circle"></i>
+                            One uppercase letter
+                        </span>
+
+                        <span data-rule="number">
+                            <i class="fa-solid fa-circle"></i>
+                            One number
+                        </span>
+
+                        <span data-rule="special">
+                            <i class="fa-solid fa-circle"></i>
+                            One special character
+                        </span>
+
+                    </div>
+
+                    {% if form.password.errors %}
+
+                        <div class="auth-field-errors">
+
+                            {% for error in form.password.errors %}
+
+                                <span>
+                                    <i class="fa-solid fa-circle-exclamation"></i>
+                                    {{ error }}
+                                </span>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+                <!-- Confirm Password -->
+
+                <div class="auth-form-group">
+
+                    {{ form.confirm_password.label }}
+
+                    <div class="auth-input-wrapper">
+
+                        <i class="fa-solid fa-shield-halved"></i>
+
+                        {{ form.confirm_password(
+                            class="auth-input" +
+                            (" auth-input-error" if form.confirm_password.errors else ""),
+                            placeholder="Confirm your password",
+                            autocomplete="new-password",
+                            id="confirmPassword"
+                        ) }}
+
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            data-password-target="confirmPassword"
+                            aria-label="Show password">
+
+                            <i class="fa-regular fa-eye"></i>
+
+                        </button>
+
+                    </div>
+
+                    <div
+                        class="password-match-message"
+                        id="passwordMatchMessage">
+                    </div>
+
+                    {% if form.confirm_password.errors %}
+
+                        <div class="auth-field-errors">
+
+                            {% for error in form.confirm_password.errors %}
+
+                                <span>
+                                    <i class="fa-solid fa-circle-exclamation"></i>
+                                    {{ error }}
+                                </span>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+                <!-- Terms -->
+
+                <label class="remember-checkbox register-terms">
+
+                    <input
+                        type="checkbox"
+                        id="termsCheckbox"
+                        required>
+
+                    <span>
+                        I agree to use BookSphere responsibly and accept the
+                        terms of service.
+                    </span>
+
+                </label>
+
+                <!-- Submit -->
+
+                <button
+                    type="submit"
+                    class="auth-submit-button">
+
+                    <span class="auth-submit-default">
+
+                        <i class="fa-solid fa-user-plus"></i>
+                        Create BookSphere Account
+
+                    </span>
+
+                    <span class="auth-submit-loading d-none">
+
+                        <i class="fa-solid fa-spinner fa-spin"></i>
+                        Creating account...
+
+                    </span>
+
+                </button>
+
+            </form>
+
+            <div class="auth-divider">
+                <span>Already have an account?</span>
+            </div>
+
+            <a
+                href="{{ url_for('login') }}"
+                class="auth-register-button">
+
+                <i class="fa-solid fa-right-to-bracket"></i>
+                Login to your account
+
+            </a>
+
+            <p class="auth-footer-text">
+
+                Your reading journey starts here.
+
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const registerForm =
+        document.querySelector(".register-form");
+
+    const passwordInput =
+        document.getElementById("registerPassword");
+
+    const confirmPasswordInput =
+        document.getElementById("confirmPassword");
+
+    const strengthBar =
+        document.getElementById("passwordStrengthBar");
+
+    const strengthLabel =
+        document.getElementById("passwordStrengthLabel");
+
+    const matchMessage =
+        document.getElementById("passwordMatchMessage");
+
+    const submitButton =
+        document.querySelector(".auth-submit-button");
+
+    const defaultContent =
+        document.querySelector(".auth-submit-default");
+
+    const loadingContent =
+        document.querySelector(".auth-submit-loading");
+
+    const passwordToggleButtons =
+        document.querySelectorAll("[data-password-target]");
+
+    const passwordRules = {
+        length: function (password) {
+            return password.length >= 8;
+        },
+
+        uppercase: function (password) {
+            return /[A-Z]/.test(password);
+        },
+
+        number: function (password) {
+            return /[0-9]/.test(password);
+        },
+
+        special: function (password) {
+            return /[^A-Za-z0-9]/.test(password);
+        }
+    };
+
+    passwordToggleButtons.forEach(function (button) {
+
+        button.addEventListener("click", function () {
+
+            const targetId =
+                button.dataset.passwordTarget;
+
+            const targetInput =
+                document.getElementById(targetId);
+
+            if (!targetInput) {
+                return;
+            }
+
+            const passwordIsHidden =
+                targetInput.type === "password";
+
+            targetInput.type =
+                passwordIsHidden ? "text" : "password";
+
+            button.innerHTML =
+                passwordIsHidden
+                    ? '<i class="fa-regular fa-eye-slash"></i>'
+                    : '<i class="fa-regular fa-eye"></i>';
+
+            button.setAttribute(
+                "aria-label",
+                passwordIsHidden
+                    ? "Hide password"
+                    : "Show password"
+            );
+
+        });
+
+    });
+
+    function updatePasswordStrength() {
+
+        if (!passwordInput) {
+            return;
+        }
+
+        const password =
+            passwordInput.value;
+
+        let score = 0;
+
+        Object.keys(passwordRules).forEach(function (ruleName) {
+
+            const rulePassed =
+                passwordRules[ruleName](password);
+
+            const ruleElement =
+                document.querySelector(
+                    '[data-rule="' + ruleName + '"]'
+                );
+
+            if (rulePassed) {
+                score += 1;
+            }
+
+            if (ruleElement) {
+
+                ruleElement.classList.toggle(
+                    "rule-complete",
+                    rulePassed
+                );
+
+                const icon =
+                    ruleElement.querySelector("i");
+
+                if (icon) {
+
+                    icon.className =
+                        rulePassed
+                            ? "fa-solid fa-circle-check"
+                            : "fa-solid fa-circle";
+
+                }
+
+            }
+
+        });
+
+        if (!password) {
+
+            strengthBar.style.width = "0%";
+            strengthBar.dataset.strength = "none";
+            strengthLabel.textContent = "Not entered";
+
+            return;
+
+        }
+
+        const strengthLevels = {
+            0: {
+                width: "15%",
+                label: "Very weak",
+                strength: "weak"
+            },
+            1: {
+                width: "25%",
+                label: "Weak",
+                strength: "weak"
+            },
+            2: {
+                width: "50%",
+                label: "Fair",
+                strength: "fair"
+            },
+            3: {
+                width: "75%",
+                label: "Good",
+                strength: "good"
+            },
+            4: {
+                width: "100%",
+                label: "Strong",
+                strength: "strong"
+            }
+        };
+
+        const selectedLevel =
+            strengthLevels[score];
+
+        strengthBar.style.width =
+            selectedLevel.width;
+
+        strengthBar.dataset.strength =
+            selectedLevel.strength;
+
+        strengthLabel.textContent =
+            selectedLevel.label;
+
+    }
+
+    function updatePasswordMatch() {
+
+        if (!confirmPasswordInput || !passwordInput) {
+            return;
+        }
+
+        const password =
+            passwordInput.value;
+
+        const confirmation =
+            confirmPasswordInput.value;
+
+        if (!confirmation) {
+
+            matchMessage.textContent = "";
+            matchMessage.className =
+                "password-match-message";
+
+            return;
+
+        }
+
+        const passwordsMatch =
+            password === confirmation;
+
+        matchMessage.className =
+            passwordsMatch
+                ? "password-match-message password-match-success"
+                : "password-match-message password-match-error";
+
+        matchMessage.innerHTML =
+            passwordsMatch
+                ? '<i class="fa-solid fa-circle-check"></i> Passwords match'
+                : '<i class="fa-solid fa-circle-exclamation"></i> Passwords do not match';
+
+    }
+
+    if (passwordInput) {
+
+        passwordInput.addEventListener(
+            "input",
+            function () {
+                updatePasswordStrength();
+                updatePasswordMatch();
+            }
+        );
+
+    }
+
+    if (confirmPasswordInput) {
+
+        confirmPasswordInput.addEventListener(
+            "input",
+            updatePasswordMatch
+        );
+
+    }
+
+    if (registerForm) {
+
+        registerForm.addEventListener(
+            "submit",
+            function (event) {
+
+                if (
+                    passwordInput &&
+                    confirmPasswordInput &&
+                    passwordInput.value !==
+                    confirmPasswordInput.value
+                ) {
+
+                    event.preventDefault();
+
+                    updatePasswordMatch();
+
+                    confirmPasswordInput.focus();
+
+                    return;
+
+                }
+
+                if (!registerForm.checkValidity()) {
+
+                    event.preventDefault();
+                    registerForm.reportValidity();
+
+                    return;
+
+                }
+
+                submitButton.disabled = true;
+
+                defaultContent.classList.add("d-none");
+                loadingContent.classList.remove("d-none");
+
+            }
+        );
+
+    }
+
+});
+</script>
+
+{% endblock %}

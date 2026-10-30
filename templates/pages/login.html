@@ -1,0 +1,224 @@
+{% extends 'layouts/base.html' %}
+
+{% block title %}
+Login | BookSphere AI
+{% endblock %}
+
+{% block content %}
+
+<section class="auth-page">
+
+    <div class="auth-background-shape shape-one"></div>
+    <div class="auth-background-shape shape-two"></div>
+
+    <div class="container">
+
+        <div class="auth-card">
+
+            <div class="auth-brand-icon">
+                <i class="fa-solid fa-book-open-reader"></i>
+            </div>
+
+            <div class="auth-heading">
+
+                <span>Welcome back</span>
+
+                <h1>Login to your account</h1>
+
+                <p>
+                    Continue your personalized reading journey with
+                    BookSphere AI.
+                </p>
+
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+
+                {% if messages %}
+
+                    {% for category, message in messages %}
+
+                    <div class="alert alert-{{ category }} auth-alert">
+                        {{ message }}
+                    </div>
+
+                    {% endfor %}
+
+                {% endif %}
+
+            {% endwith %}
+
+            <form method="POST" class="auth-form">
+
+                <div class="auth-form-group">
+
+                    <label for="email">
+                        Email address
+                    </label>
+
+                    <div class="auth-input-wrapper">
+
+                        <i class="fa-regular fa-envelope"></i>
+
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="Enter your email address"
+                            autocomplete="email"
+                            required>
+
+                    </div>
+
+                </div>
+
+                <div class="auth-form-group">
+
+                    <div class="auth-label-row">
+
+                        <label for="password">
+                            Password
+                        </label>
+
+                    </div>
+
+                    <div class="auth-input-wrapper">
+
+                        <i class="fa-solid fa-lock"></i>
+
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required>
+
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            id="passwordToggle"
+                            aria-label="Show password">
+
+                            <i class="fa-regular fa-eye"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <label class="remember-checkbox">
+
+                    <input
+                        type="checkbox"
+                        name="remember">
+
+                    <span>Remember me</span>
+
+                </label>
+
+                <button
+                    type="submit"
+                    class="auth-submit-button">
+
+                    <span class="auth-submit-default">
+
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        Login to BookSphere
+
+                    </span>
+
+                    <span class="auth-submit-loading d-none">
+
+                        <i class="fa-solid fa-spinner fa-spin"></i>
+                        Logging in...
+
+                    </span>
+
+                </button>
+
+            </form>
+
+            <div class="auth-divider">
+                <span>New to BookSphere?</span>
+            </div>
+
+            <a
+                href="{{ url_for('register') }}"
+                class="auth-register-button">
+
+                <i class="fa-solid fa-user-plus"></i>
+                Create a free account
+
+            </a>
+
+            <p class="auth-footer-text">
+
+                By continuing, you agree to use BookSphere responsibly.
+
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const passwordInput =
+        document.getElementById("password");
+
+    const passwordToggle =
+        document.getElementById("passwordToggle");
+
+    const loginForm =
+        document.querySelector(".auth-form");
+
+    const defaultContent =
+        document.querySelector(".auth-submit-default");
+
+    const loadingContent =
+        document.querySelector(".auth-submit-loading");
+
+    const submitButton =
+        document.querySelector(".auth-submit-button");
+
+    if (passwordToggle && passwordInput) {
+
+        passwordToggle.addEventListener("click", function () {
+
+            const passwordIsHidden =
+                passwordInput.type === "password";
+
+            passwordInput.type =
+                passwordIsHidden ? "text" : "password";
+
+            passwordToggle.innerHTML =
+                passwordIsHidden
+                    ? '<i class="fa-regular fa-eye-slash"></i>'
+                    : '<i class="fa-regular fa-eye"></i>';
+
+        });
+
+    }
+
+    if (loginForm) {
+
+        loginForm.addEventListener("submit", function () {
+
+            submitButton.disabled = true;
+
+            defaultContent.classList.add("d-none");
+            loadingContent.classList.remove("d-none");
+
+        });
+
+    }
+
+});
+</script>
+
+{% endblock %}

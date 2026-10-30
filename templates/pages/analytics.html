@@ -1,0 +1,642 @@
+{% extends "layouts/dashboard_base.html" %}
+
+{% block title %}
+Analytics | BookSphere AI
+{% endblock %}
+
+{% block dashboard_content %}
+
+<style>
+    .analytics-page {
+        padding: 28px 0 60px;
+        color: white;
+    }
+
+    .analytics-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 25px;
+        flex-wrap: wrap;
+        margin-bottom: 32px;
+    }
+
+    .analytics-header h1 {
+        margin: 0 0 8px;
+        font-size: clamp(2rem, 5vw, 3.2rem);
+        font-weight: 800;
+    }
+
+    .analytics-header h1 span {
+        color: #8d87ff;
+    }
+
+    .analytics-header p {
+        margin: 0;
+        color: #b6b6c9;
+    }
+
+    .export-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 13px 20px;
+        border: 0;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #6c63ff, #8f67ff);
+        color: white;
+        text-decoration: none;
+        font-weight: 800;
+        box-shadow: 0 12px 30px rgba(108, 99, 255, 0.25);
+        transition: 0.25s ease;
+    }
+
+    .export-button:hover {
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .statistics-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 24px;
+    }
+
+    .stat-card,
+    .analytics-panel {
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.055);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.22);
+    }
+
+    .stat-card {
+        padding: 22px;
+        border-radius: 18px;
+        transition: 0.25s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(141, 135, 255, 0.55);
+    }
+
+    .stat-icon {
+        width: 47px;
+        height: 47px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 18px;
+        border-radius: 13px;
+        background: rgba(108, 99, 255, 0.18);
+        color: #aaa5ff;
+        font-size: 1.2rem;
+    }
+
+    .stat-label {
+        margin-bottom: 7px;
+        color: #aaaabb;
+        font-size: 0.9rem;
+    }
+
+    .stat-value {
+        font-size: 1.85rem;
+        font-weight: 800;
+    }
+
+    .analytics-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.75fr);
+        gap: 20px;
+        margin-bottom: 24px;
+    }
+
+    .analytics-panel {
+        padding: 25px;
+        border-radius: 20px;
+    }
+
+    .panel-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 22px;
+    }
+
+    .panel-heading h2 {
+        margin: 0;
+        font-size: 1.25rem;
+    }
+
+    .panel-heading span {
+        color: #9999ad;
+        font-size: 0.88rem;
+    }
+
+    .chart-wrapper {
+        position: relative;
+        min-height: 460px;
+    }
+
+    .no-chart-data {
+        min-height: 300px;
+        display: grid;
+        place-items: center;
+        color: #aaaabb;
+        text-align: center;
+    }
+
+    .progress-summary {
+        margin-top: 20px;
+    }
+
+    .progress-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 9px;
+        color: #c7c7d6;
+    }
+
+    .progress-track {
+        height: 12px;
+        overflow: hidden;
+        border-radius: 30px;
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .progress-fill {
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #6c63ff, #00d2ff);
+    }
+
+    .favorite-genre {
+        min-height: 340px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+    }
+
+    .favorite-genre-icon {
+        width: 86px;
+        height: 86px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 20px;
+        border-radius: 50%;
+        background: rgba(108, 99, 255, 0.18);
+        color: #a9a4ff;
+        font-size: 2rem;
+    }
+
+    .favorite-genre h3 {
+        max-width: 100%;
+        margin-bottom: 7px;
+        font-size: 1.7rem;
+        font-weight: 800;
+        overflow-wrap: anywhere;
+    }
+
+    .favorite-genre p {
+        color: #aaaabb;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .analytics-table {
+        width: 100%;
+        min-width: 760px;
+        border-collapse: collapse;
+    }
+
+    .analytics-table th,
+    .analytics-table td {
+        padding: 15px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        text-align: left;
+    }
+
+    .analytics-table th {
+        color: #9292a7;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+    }
+
+    .analytics-table td {
+        color: #e7e7ee;
+    }
+
+    .analytics-book-link {
+        color: white;
+        text-decoration: none;
+        font-weight: 750;
+    }
+
+    .analytics-book-link:hover {
+        color: #aaa5ff;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 30px;
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+
+    .status-reading {
+        background: rgba(0, 210, 255, 0.14);
+        color: #67e4ff;
+    }
+
+    .status-completed {
+        background: rgba(46, 213, 115, 0.14);
+        color: #69ed9d;
+    }
+
+    .status-want {
+        background: rgba(255, 184, 77, 0.14);
+        color: #ffc469;
+    }
+
+    .empty-state {
+        padding: 55px 20px;
+        color: #aaaabb;
+        text-align: center;
+    }
+
+    @media (max-width: 980px) {
+        .statistics-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .analytics-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 620px) {
+        .statistics-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .export-button {
+            width: 100%;
+        }
+    }
+</style>
+
+<section class="analytics-page">
+    <div class="container-fluid">
+
+        <header class="analytics-header">
+            <div>
+                <h1>Reading <span>Analytics</span></h1>
+                <p>Understand your reading habits and library progress.</p>
+            </div>
+
+            <!-- Uses a direct path so the Analytics page still loads
+                 even when the PDF route has not yet been registered. -->
+            <a
+    class="export-button"
+    href="{{ url_for('export_analytics_pdf') }}"
+>
+    <i class="fa-solid fa-file-pdf"></i>
+    Export PDF
+</a>
+        </header>
+
+        <div class="statistics-grid">
+            <article class="stat-card">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-book"></i>
+                </div>
+                <div class="stat-label">Total Books</div>
+                <div class="stat-value">{{ total_books or 0 }}</div>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <div class="stat-label">Completed</div>
+                <div class="stat-value">{{ completed_count or 0 }}</div>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-book-open"></i>
+                </div>
+                <div class="stat-label">Currently Reading</div>
+                <div class="stat-value">{{ reading_count or 0 }}</div>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-bookmark"></i>
+                </div>
+                <div class="stat-label">Want to Read</div>
+                <div class="stat-value">{{ want_to_read_count or 0 }}</div>
+            </article>
+        </div>
+
+        <div class="analytics-grid">
+
+            <article class="analytics-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Genre Distribution</h2>
+                        <span>Your library by genre</span>
+                    </div>
+                </div>
+
+                {% if genre_values and (genre_values | sum) > 0 %}
+                <div class="chart-wrapper">
+                    <canvas id="genreChart"></canvas>
+                </div>
+                {% else %}
+                <div class="no-chart-data">
+                    <div>
+                        <i class="fa-solid fa-chart-pie fa-3x mb-3"></i>
+                        <p>Add books to display genre analytics.</p>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="progress-summary">
+                    <div class="progress-row">
+                        <span>Average reading progress</span>
+                        <strong>{{ average_progress or 0 }}%</strong>
+                    </div>
+
+                    <div class="progress-track">
+                        <div
+                            class="progress-fill"
+                            style="width: {{ average_progress or 0 }}%;">
+                        </div>
+                    </div>
+
+                    <div class="progress-row" style="margin-top: 18px;">
+                        <span>Library completion rate</span>
+                        <strong>{{ completion_rate or 0 }}%</strong>
+                    </div>
+
+                    <div class="progress-track">
+                        <div
+                            class="progress-fill"
+                            style="width: {{ completion_rate or 0 }}%;">
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <article class="analytics-panel favorite-genre">
+                <div class="favorite-genre-icon">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+
+                <p>Most-read genre</p>
+                <h3>{{ favorite_genre or "No data" }}</h3>
+                <p>Based on the books currently in your library.</p>
+            </article>
+        </div>
+
+        <article class="analytics-panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Library Overview</h2>
+                    <span>Progress for every saved book</span>
+                </div>
+            </div>
+
+            {% if books %}
+            <div class="table-responsive">
+                <table class="analytics-table">
+                    <thead>
+                        <tr>
+                            <th>Book</th>
+                            <th>Author</th>
+                            <th>Genre</th>
+                            <th>Status</th>
+                            <th>Progress</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for book in books %}
+                        <tr>
+                            <td>
+                                <a
+                                    href="{{ url_for('book_details', book_id=book.id) }}"
+                                    class="analytics-book-link">
+
+                                    {{ book.title }}
+                                </a>
+                            </td>
+
+                            <td>{{ book.author }}</td>
+                            <td>{{ book.genre or "General" }}</td>
+
+                            <td>
+                                {% if book.status == "Completed" %}
+                                <span class="status-badge status-completed">
+                                    Completed
+                                </span>
+                                {% elif book.status == "Reading" %}
+                                <span class="status-badge status-reading">
+                                    Reading
+                                </span>
+                                {% else %}
+                                <span class="status-badge status-want">
+                                    Want to Read
+                                </span>
+                                {% endif %}
+                            </td>
+
+                            <td>{{ book.progress or 0 }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% else %}
+            <div class="empty-state">
+                <i class="fa-solid fa-chart-simple fa-3x mb-3"></i>
+                <h3>No analytics available yet</h3>
+                <p>Add books to your library to generate reading analytics.</p>
+
+                <a href="{{ url_for('search_books') }}" class="export-button mt-3">
+                    Search Books
+                </a>
+            </div>
+            {% endif %}
+        </article>
+
+    </div>
+</section>
+
+{% if genre_values and (genre_values | sum) > 0 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    let genreLabels = {{ genre_labels | default([]) | tojson }};
+    let genreValues = {{ genre_values | default([]) | tojson }};
+
+    const chartCanvas = document.getElementById("genreChart");
+
+    if (chartCanvas && typeof Chart !== "undefined") {
+
+        // Combine the labels and values, sort them from highest to lowest,
+        // and display only the five most common genres.
+        let genreData = genreLabels.map(function(label, index) {
+            return {
+                label: label,
+                value: genreValues[index] || 0
+            };
+        });
+
+        genreData.sort(function(firstGenre, secondGenre) {
+            return secondGenre.value - firstGenre.value;
+        });
+
+        genreData = genreData.slice(0, 5);
+
+        genreLabels = genreData.map(function(item) {
+            return item.label;
+        });
+
+        genreValues = genreData.map(function(item) {
+            return item.value;
+        });
+
+        const chartColors = [
+            "#6c63ff",
+            "#00d2ff",
+            "#ff8a65",
+            "#2ed573",
+            "#ffb84d"
+        ];
+
+        new Chart(chartCanvas, {
+            type: "doughnut",
+
+            data: {
+                labels: genreLabels,
+
+                datasets: [{
+                    data: genreValues,
+                    borderWidth: 2,
+                    borderColor: "#171725",
+                    backgroundColor: chartColors,
+                    hoverOffset: 10
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "62%",
+
+                plugins: {
+                    legend: {
+                        position: "bottom",
+
+                        labels: {
+                            color: "#d8d8e4",
+                            padding: 18,
+                            usePointStyle: true,
+                            pointStyle: "circle",
+                            boxWidth: 10,
+                            boxHeight: 10,
+
+                            generateLabels: function(chart) {
+                                const data = chart.data;
+
+                                if (
+                                    !data.labels ||
+                                    !data.labels.length ||
+                                    !data.datasets ||
+                                    !data.datasets.length
+                                ) {
+                                    return [];
+                                }
+
+                                const dataset = data.datasets[0];
+
+                                return data.labels.map(function(label, index) {
+                                    const labelText = String(label);
+                                    const shortLabel =
+                                        labelText.length > 18
+                                            ? labelText.substring(0, 18) + "..."
+                                            : labelText;
+
+                                    const color = Array.isArray(dataset.backgroundColor)
+                                        ? dataset.backgroundColor[index]
+                                        : dataset.backgroundColor;
+
+                                    return {
+                                        text: shortLabel,
+                                        fillStyle: color,
+                                        strokeStyle: color,
+                                        fontColor: "#d8d8e4",
+                                        hidden: !chart.getDataVisibility(index),
+                                        index: index
+                                    };
+                                });
+                            }
+                        },
+
+                        onClick: function(event, legendItem, legend) {
+                            const chart = legend.chart;
+                            chart.toggleDataVisibility(legendItem.index);
+                            chart.update();
+                        }
+                    },
+
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce(
+                                    function(sum, value) {
+                                        return sum + Number(value || 0);
+                                    },
+                                    0
+                                );
+
+                                const currentValue = Number(context.raw || 0);
+                                const percentage = total
+                                    ? Math.round((currentValue / total) * 100)
+                                    : 0;
+
+                                return (
+                                    context.label +
+                                    ": " +
+                                    currentValue +
+                                    " book" +
+                                    (currentValue === 1 ? "" : "s") +
+                                    " (" +
+                                    percentage +
+                                    "%)"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,791 @@
+{% extends "layouts/dashboard_base.html" %}
+
+{% block title %}
+{{ book.title }}
+{% endblock %}
+
+{% block dashboard_content %}
+
+<style>
+    .book-companion-page {
+        padding: 28px 0 60px;
+    }
+
+    .book-main-card,
+    .ai-card {
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        box-shadow: 0 20px 55px rgba(0, 0, 0, 0.22);
+        overflow: hidden;
+    }
+
+    .book-cover-wrapper {
+        min-height: 460px;
+        background: rgba(255, 255, 255, 0.04);
+    }
+
+    .book-cover {
+        width: 100%;
+        height: 100%;
+        min-height: 460px;
+        object-fit: cover;
+    }
+
+    .book-information {
+        padding: 38px;
+        color: white;
+    }
+
+    .book-information h1 {
+        font-size: clamp(2rem, 4vw, 3rem);
+        font-weight: 800;
+        margin-bottom: 8px;
+    }
+
+    .book-author {
+        color: #b8b8ca;
+        font-size: 1.15rem;
+        margin-bottom: 28px;
+    }
+
+    .book-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .book-meta-item {
+        padding: 15px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.045);
+    }
+
+    .book-meta-label {
+        display: block;
+        color: #9696aa;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 5px;
+    }
+
+    .book-meta-value {
+        color: white;
+        font-weight: 700;
+    }
+
+    .book-progress-track {
+        height: 15px;
+        overflow: hidden;
+        border-radius: 30px;
+        background: rgba(255, 255, 255, 0.09);
+        margin-top: 10px;
+    }
+
+    .book-progress-fill {
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(
+            90deg,
+            #6c63ff,
+            #00d2ff
+        );
+    }
+
+    .book-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 28px;
+    }
+
+    .book-action-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 17px;
+        border: 0;
+        border-radius: 11px;
+        text-decoration: none;
+        font-weight: 700;
+        transition: 0.25s ease;
+    }
+
+    .book-action-button:hover {
+        transform: translateY(-2px);
+    }
+
+    .button-edit {
+        background: #ffb84d;
+        color: #201c11;
+    }
+
+    .button-delete {
+        background: #ff5e6c;
+        color: white;
+    }
+
+    .button-back {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+    }
+
+    .button-summary,
+    .button-ai {
+        background: linear-gradient(
+            135deg,
+            #6c63ff,
+            #8f67ff
+        );
+        color: white;
+    }
+
+    .ai-sections {
+        display: grid;
+        grid-template-columns: 0.9fr 1.1fr;
+        gap: 22px;
+        margin-top: 24px;
+    }
+
+    .ai-card {
+        padding: 28px;
+        color: white;
+    }
+
+    .ai-card-header {
+        margin-bottom: 20px;
+    }
+
+    .ai-card-header h2 {
+        margin-bottom: 7px;
+        font-size: 1.4rem;
+        font-weight: 800;
+    }
+
+    .ai-card-header p {
+        margin: 0;
+        color: #aaaabd;
+    }
+
+    .suggested-prompts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        margin-bottom: 16px;
+    }
+
+    .prompt-button {
+        padding: 8px 12px;
+        border: 1px solid rgba(141, 135, 255, 0.35);
+        border-radius: 30px;
+        background: rgba(108, 99, 255, 0.1);
+        color: #d5d2ff;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: 0.2s ease;
+    }
+
+    .prompt-button:hover {
+        background: rgba(108, 99, 255, 0.22);
+        transform: translateY(-2px);
+    }
+
+    .ai-question-box {
+        width: 100%;
+        min-height: 135px;
+        resize: vertical;
+        padding: 15px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 14px;
+        outline: none;
+        background: rgba(0, 0, 0, 0.18);
+        color: white;
+    }
+
+    .ai-question-box::placeholder {
+        color: #8f8fa1;
+    }
+
+    .ai-question-box:focus {
+        border-color: #817aff;
+        box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.15);
+    }
+
+    .ai-submit-button {
+        width: 100%;
+        margin-top: 13px;
+        padding: 12px;
+        border: 0;
+        border-radius: 12px;
+        background: linear-gradient(
+            135deg,
+            #6c63ff,
+            #00aee8
+        );
+        color: white;
+        font-weight: 800;
+        transition: 0.25s ease;
+    }
+
+    .ai-submit-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 28px rgba(108, 99, 255, 0.25);
+    }
+
+    .ai-submit-button:disabled {
+        opacity: 0.7;
+        cursor: wait;
+    }
+
+    .ai-result-card {
+        margin-top: 22px;
+        padding: 22px;
+        border: 1px solid rgba(108, 99, 255, 0.24);
+        border-radius: 17px;
+        background: rgba(108, 99, 255, 0.08);
+        color: #ededf5;
+    }
+
+    .ai-result-card h3 {
+        color: #aaa5ff;
+        margin-bottom: 13px;
+        font-size: 1.15rem;
+    }
+
+    .ai-question-label {
+        padding: 11px 14px;
+        margin-bottom: 15px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.055);
+        color: #bdbdcb;
+    }
+
+    .ai-response-text {
+        white-space: pre-wrap;
+        line-height: 1.7;
+    }
+
+    .ai-error-card {
+        border-color: rgba(255, 94, 108, 0.35);
+        background: rgba(255, 94, 108, 0.09);
+    }
+
+    .summary-form {
+        margin-top: 20px;
+    }
+
+    .summary-description {
+        color: #c1c1ce;
+        line-height: 1.7;
+        margin-bottom: 18px;
+    }
+
+    .loading-spinner {
+        display: none;
+        width: 18px;
+        height: 18px;
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @media (max-width: 991px) {
+        .ai-sections {
+            grid-template-columns: 1fr;
+        }
+
+        .book-cover-wrapper,
+        .book-cover {
+            min-height: 350px;
+            max-height: 480px;
+        }
+    }
+
+    @media (max-width: 650px) {
+        .book-information,
+        .ai-card {
+            padding: 22px;
+        }
+
+        .book-meta-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .book-actions {
+            flex-direction: column;
+        }
+
+        .book-action-button {
+            width: 100%;
+        }
+    }
+</style>
+
+<section class="book-companion-page">
+
+    <div class="container">
+
+        <article class="book-main-card">
+
+            <div class="row g-0">
+
+                <div class="col-lg-4 book-cover-wrapper">
+
+                    {% if book.has_remote_cover %}
+
+                        <img
+                            src="{{ book.display_cover }}"
+                            class="book-cover"
+                            alt="{{ book.title }}">
+
+                    {% else %}
+
+                        <img
+                            src="{{ url_for(
+                                'static',
+                                filename='uploads/' + book.display_cover
+                            ) }}"
+                            class="book-cover"
+                            alt="{{ book.title }}">
+
+                    {% endif %}
+
+                </div>
+
+                <div class="col-lg-8">
+
+                    <div class="book-information">
+
+                        <h1>{{ book.title }}</h1>
+
+                        <div class="book-author">
+                            by {{ book.author }}
+                        </div>
+
+                        <div class="book-meta-grid">
+
+                            <div class="book-meta-item">
+                                <span class="book-meta-label">
+                                    Genre
+                                </span>
+
+                                <span class="book-meta-value">
+                                    {{ book.genre or "General" }}
+                                </span>
+                            </div>
+
+                            <div class="book-meta-item">
+                                <span class="book-meta-label">
+                                    Reading Status
+                                </span>
+
+                                <span class="book-meta-value">
+                                    {{ book.status }}
+                                </span>
+                            </div>
+
+                            {% if book.publisher is defined %}
+
+                            <div class="book-meta-item">
+                                <span class="book-meta-label">
+                                    Publisher
+                                </span>
+
+                                <span class="book-meta-value">
+                                    {{ book.publisher or "Unknown" }}
+                                </span>
+                            </div>
+
+                            {% endif %}
+
+                            {% if book.page_count is defined %}
+
+                            <div class="book-meta-item">
+                                <span class="book-meta-label">
+                                    Pages
+                                </span>
+
+                                <span class="book-meta-value">
+                                    {{ book.page_count or "Unknown" }}
+                                </span>
+                            </div>
+
+                            {% endif %}
+
+                        </div>
+
+                        <div>
+                            <div class="d-flex justify-content-between">
+                                <strong>Reading Progress</strong>
+                                <strong>{{ book.progress or 0 }}%</strong>
+                            </div>
+
+                            <div class="book-progress-track">
+                                <div
+                                    class="book-progress-fill"
+                                    style="width: {{ book.progress or 0 }}%;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="book-actions">
+
+                            <a
+                                href="{{ url_for(
+                                    'edit_book',
+                                    book_id=book.id
+                                ) }}"
+                                class="book-action-button button-edit">
+
+                                <i class="fa-solid fa-pen"></i>
+                                Edit
+
+                            </a>
+
+                            <button
+                                type="button"
+                                class="book-action-button button-delete"
+                                data-bs-toggle="modal"
+                                data-bs-target="#deleteModal">
+
+                                <i class="fa-solid fa-trash"></i>
+                                Delete
+
+                            </button>
+
+                            <a
+                                href="{{ url_for('library') }}"
+                                class="book-action-button button-back">
+
+                                <i class="fa-solid fa-arrow-left"></i>
+                                Back
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </article>
+
+        <div class="ai-sections">
+
+            <article class="ai-card">
+
+                <div class="ai-card-header">
+                    <h2>
+                        ✨ AI Book Summary
+                    </h2>
+
+                    <p>
+                        Generate a spoiler-free overview, themes and reading guidance.
+                    </p>
+                </div>
+
+                <p class="summary-description">
+                    BookSphere AI can explain what this book is about,
+                    identify its key themes and tell you who may enjoy it.
+                </p>
+
+                <form
+                    class="summary-form ai-loading-form"
+                    method="POST"
+                    action="{{ url_for(
+                        'ai_book_summary',
+                        book_id=book.id
+                    ) }}">
+
+                    <button
+                        type="submit"
+                        class="ai-submit-button">
+
+                        <span class="button-text">
+                            Generate AI Summary
+                        </span>
+
+                        <span class="loading-spinner"></span>
+
+                    </button>
+
+                </form>
+
+                {% if ai_summary %}
+
+                <div
+                    class="ai-result-card
+                    {% if ai_summary_success is defined and not ai_summary_success %}
+                    ai-error-card
+                    {% endif %}">
+
+                    <h3>
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        BookSphere AI Summary
+                    </h3>
+
+                    <div class="ai-response-text">
+                        {{ ai_summary }}
+                    </div>
+
+                </div>
+
+                {% endif %}
+
+            </article>
+
+            <article class="ai-card">
+
+                <div class="ai-card-header">
+                    <h2>
+                        💬 Ask AI About This Book
+                    </h2>
+
+                    <p>
+                        Ask for explanations, reading plans, key concepts or similar books.
+                    </p>
+                </div>
+
+                <div class="suggested-prompts">
+
+                    <button
+                        type="button"
+                        class="prompt-button"
+                        data-prompt="Explain this book in simple language without spoilers.">
+
+                        Explain simply
+
+                    </button>
+
+                    <button
+                        type="button"
+                        class="prompt-button"
+                        data-prompt="What are the main themes and key concepts in this book?">
+
+                        Main themes
+
+                    </button>
+
+                    <button
+                        type="button"
+                        class="prompt-button"
+                        data-prompt="Who should read this book and why?">
+
+                        Who should read it?
+
+                    </button>
+
+                    <button
+                        type="button"
+                        class="prompt-button"
+                        data-prompt="Create a practical 7-day reading plan for this book.">
+
+                        7-day plan
+
+                    </button>
+
+                    <button
+                        type="button"
+                        class="prompt-button"
+                        data-prompt="Recommend five real books similar to this book and explain why.">
+
+                        Similar books
+
+                    </button>
+
+                </div>
+
+                <form
+                    method="POST"
+                    class="ai-loading-form"
+                    action="{{ url_for(
+                        'ask_ai_about_book',
+                        book_id=book.id
+                    ) }}">
+
+                    <textarea
+                        id="aiQuestion"
+                        name="question"
+                        class="ai-question-box"
+                        required
+                        placeholder="Ask BookSphere AI anything about this book...">{{ user_question or "" }}</textarea>
+
+                    <button
+                        type="submit"
+                        class="ai-submit-button">
+
+                        <span class="button-text">
+                            Ask BookSphere AI
+                        </span>
+
+                        <span class="loading-spinner"></span>
+
+                    </button>
+
+                </form>
+
+                {% if ai_answer %}
+
+                <div
+                    class="ai-result-card
+                    {% if ai_success is defined and not ai_success %}
+                    ai-error-card
+                    {% endif %}">
+
+                    <h3>
+                        <i class="fa-solid fa-robot"></i>
+                        BookSphere AI
+                    </h3>
+
+                    {% if user_question %}
+
+                    <div class="ai-question-label">
+                        <strong>Your question:</strong>
+                        {{ user_question }}
+                    </div>
+
+                    {% endif %}
+
+                    <div class="ai-response-text">
+                        {{ ai_answer }}
+                    </div>
+
+                </div>
+
+                {% endif %}
+
+            </article>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- Delete Modal -->
+
+<div
+    class="modal fade"
+    id="deleteModal"
+    tabindex="-1"
+    aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">
+                    Delete Book
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal">
+                </button>
+
+            </div>
+
+            <div class="modal-body">
+
+                Are you sure you want to delete
+
+                <strong>{{ book.title }}</strong>?
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal">
+
+                    Cancel
+
+                </button>
+
+                <form
+                    method="POST"
+                    action="{{ url_for(
+                        'delete_book',
+                        book_id=book.id
+                    ) }}">
+
+                    <button
+                        type="submit"
+                        class="btn btn-danger">
+
+                        Delete
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    const promptButtons = document.querySelectorAll(
+        ".prompt-button"
+    );
+
+    const questionBox = document.getElementById(
+        "aiQuestion"
+    );
+
+    promptButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+            questionBox.value = button.dataset.prompt;
+            questionBox.focus();
+        });
+    });
+
+    const aiForms = document.querySelectorAll(
+        ".ai-loading-form"
+    );
+
+    aiForms.forEach((form) => {
+        form.addEventListener("submit", () => {
+            const submitButton = form.querySelector(
+                ".ai-submit-button"
+            );
+
+            const buttonText = form.querySelector(
+                ".button-text"
+            );
+
+            const spinner = form.querySelector(
+                ".loading-spinner"
+            );
+
+            submitButton.disabled = true;
+            buttonText.textContent = "BookSphere AI is thinking...";
+            spinner.style.display = "inline-block";
+        });
+    });
+</script>
+
+{% endblock %}
