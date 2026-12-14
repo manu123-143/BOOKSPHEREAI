@@ -315,64 +315,116 @@ def build_book_kwargs(book_data):
     return values
 
 
-def get_user_suggestions(
-    maximum=6
-):
+def offline_book_suggestions(maximum=8):
+
+    catalogue = [
+        (1342, "Pride and Prejudice", "Jane Austen", "Romance"),
+        (84, "Frankenstein", "Mary Shelley", "Science Fiction"),
+        (11, "Alice's Adventures in Wonderland", "Lewis Carroll", "Fantasy"),
+        (345, "Dracula", "Bram Stoker", "Horror"),
+        (514, "Little Women", "Louisa May Alcott", "Fiction"),
+        (1661, "The Adventures of Sherlock Holmes", "Arthur Conan Doyle", "Mystery"),
+        (98, "A Tale of Two Cities", "Charles Dickens", "Historical Fiction"),
+        (2701, "Moby Dick", "Herman Melville", "Adventure")
+    ]
+
+    results = []
+
+    for number, title, author, genre in catalogue:
+
+        results.append({
+            "google_book_id": f"pg:{number}",
+            "title": title,
+            "author": author,
+            "authors": [author],
+            "genre": genre,
+            "categories": [genre],
+            "description": "Classic book from Project Gutenberg.",
+            "publisher": "Project Gutenberg",
+            "published_date": "",
+            "page_count": 0,
+            "language": "en",
+            "thumbnail": (
+                f"https://www.gutenberg.org/cache/epub/"
+                f"{number}/pg{number}.cover.medium.jpg"
+            ),
+            "preview_link": (
+                f"https://www.gutenberg.org/ebooks/{number}"
+            ),
+            "text_url": (
+                f"https://www.gutenberg.org/ebooks/"
+                f"{number}.txt.utf-8"
+            ),
+            "source": "Project Gutenberg",
+            "full_text_available": True
+        })
+
+    return results[:maximum]
+
+
+def reliable_book_suggestions(query, maximum=6):
+
+    # Google Books and Open Library
+    try:
+        results = google_books_service.search_books(
+            query,
+            max_results=maximum
+        )
+
+        if results:
+            return results[:maximum]
+
+    except Exception as error:
+        app.logger.warning(
+            "Book provider unavailable: %s",
+            type(error).__name__
+        )
+
+    # Project Gutenberg
+    try:
+        clean_query = query.replace("subject:", "").strip()
+
+        results = gutenberg_service.search_books(
+            clean_query or "fiction",
+            max_results=maximum
+        )
+
+        if results:
+            return results[:maximum]
+
+    except Exception as error:
+        app.logger.warning(
+            "Gutenberg unavailable: %s",
+            type(error).__name__
+        )
+
+    # Built-in catalogue
+    return offline_book_suggestions(maximum)
+
+
+def get_user_suggestions(maximum=6):
 
     books = get_user_books()
 
     preferred_genre = None
 
     for book in books:
-
         if book.genre:
-            preferred_genre = (
-                book.genre
-                .split(",")[0]
-                .strip()
-            )
-
+            preferred_genre = book.genre.split(",")[0].strip()
             break
 
-    query = (
-        preferred_genre
-        or "subject:fiction"
+    return reliable_book_suggestions(
+        preferred_genre or "fiction",
+        maximum
     )
 
-    try:
-        return google_books_service.search_books(
-            query,
-            max_results=maximum
-        )
 
-    except Exception as error:
+def get_public_suggestions(maximum=8):
 
-        app.logger.error(
-            "Suggestion error: %s",
-            error
-        )
-
-        return []
-
-
-def get_public_suggestions(
-    maximum=8
-):
-
-    try:
-        return google_books_service.search_books(
-            "popular books",
-            max_results=maximum
-        )
-
-    except Exception as error:
-
-        app.logger.error(
-            "Public suggestion error: %s",
-            error
-        )
-
-        return []
+    return reliable_book_suggestions(
+        "fiction",
+        maximum
+    )
 
 
 def gemini_is_configured():
@@ -1560,6 +1612,8 @@ def book_details(book_id):
         user_id=current_user.id
     ).first_or_404()
 
+    attach_full_text(book)
+
     return render_template(
         "pages/book_details.html",
         book=book
@@ -1632,6 +1686,58 @@ def upload_book_pdf(book_id):
     return redirect(url_for("read_book", book_id=book.id))
 
 
+
+def resolve_gutenberg_id(book):
+    import re
+
+    original_id = book.google_book_id or ""
+
+    if re.fullmatch(r"pg:[0-9]+", original_id):
+        return original_id
+
+    match = re.fullmatch(
+        r"https://www\.gutenberg\.org/ebooks/([0-9]+)\.txt\.utf-8",
+        book.text_url or ""
+    )
+
+    if match:
+        return "pg:" + match.group(1)
+
+    return None
+
+
+def attach_full_text(book):
+
+    if book.pdf_file or resolve_gutenberg_id(book):
+        return
+
+    result = gutenberg_service.find_full_text(
+        book.title,
+        book.author
+    )
+
+    if result and result.get("full_text_available"):
+        gutenberg_id = result.get("google_book_id", "")
+
+        import re
+
+        if re.fullmatch(r"pg:[0-9]+", gutenberg_id):
+            number = gutenberg_id.split(":")[1]
+
+            book.text_url = (
+                "https://www.gutenberg.org/"
+                f"ebooks/{number}.txt.utf-8"
+            )
+
+            try:
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                app.logger.exception(
+                    "Full text update failed"
+                )
+
+
 @app.route("/read-book/<int:book_id>")
 @login_required
 def read_book(book_id):
@@ -1649,7 +1755,7 @@ def read_book(book_id):
         )
 
     # Gutenberg online reader
-    if (book.google_book_id or "").startswith("pg:"):
+    if resolve_gutenberg_id(book):
         return redirect(
             url_for("online_reader", book_id=book.id)
         )
@@ -1725,7 +1831,7 @@ def online_reader(book_id):
         user_id=current_user.id
     ).first_or_404()
 
-    if not (book.google_book_id or "").startswith("pg:"):
+    if not resolve_gutenberg_id(book):
         abort(404)
 
     if book.pdf_file:
@@ -1736,7 +1842,7 @@ def online_reader(book_id):
     try:
 
         pages = get_gutenberg_pages(
-            book.google_book_id
+            resolve_gutenberg_id(book)
         )
 
         book.page_count = len(pages)

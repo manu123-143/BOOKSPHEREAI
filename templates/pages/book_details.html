@@ -9,7 +9,9 @@
 
 {% set is_gutenberg = (book.google_book_id or '').startswith('pg:') %}
 {% set is_open_library = (book.google_book_id or '').startswith('ol:') %}
-{% set can_read_online = is_gutenberg and book.text_url %}
+{% set can_read_online = book.text_url and
+    (is_gutenberg or book.text_url.startswith(
+    'https://www.gutenberg.org/ebooks/')) %}
 {% set can_read = book.pdf_file or can_read_online %}
 
 <style>

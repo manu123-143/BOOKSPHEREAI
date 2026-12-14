@@ -1,20 +1,37 @@
 import os
+import logging
+import time
 
+logger = logging.getLogger(__name__)
 
 
 class GeminiService:
+
     def __init__(self):
         self.api_key = os.getenv("GEMINI_API_KEY")
-        self.model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+
+        self.model = os.getenv(
+            "GEMINI_MODEL",
+            "gemini-3.5-flash-lite"
+        )
+
+        self.fallback_model = os.getenv(
+            "GEMINI_FALLBACK_MODEL",
+            "gemini-3.1-flash-lite"
+        )
+
+        self.models = list(dict.fromkeys([
+            self.model,
+            self.fallback_model
+        ]))
 
         self.client = None
-
-
 
     def is_configured(self):
         return bool(self.api_key)
 
     def generate_response(self, prompt):
+
         if not self.api_key:
             return {
                 "success": False,
@@ -31,67 +48,92 @@ class GeminiService:
             if self.client is None:
                 from google import genai
                 from google.genai import types
-                self.client = genai.Client(api_key=self.api_key)
-            response = self.client.models.generate_content(
-                model=self.model,
-                contents=prompt.strip()
-            )
 
-            text = response.text if response.text else "No response was generated."
-
-            return {
-                "success": True,
-                "message": text
-            }
+                self.client = genai.Client(
+                    api_key=self.api_key,
+                    http_options=types.HttpOptions(
+                        timeout=15000,
+                        retry_options=types.HttpRetryOptions(
+                            attempts=1
+                        )
+                    )
+                )
 
         except Exception as error:
+            logger.error(
+                "Gemini initialization failed: %s",
+                type(error).__name__
+            )
 
-            error_text = str(error)
-            print("GEMINI MODEL:", self.model, flush=True)
-            print("GEMINI ERROR TYPE:", type(error).__name__, flush=True)
-            print("GEMINI ERROR:", error_text, flush=True)
-
-            if "401" in error_text or "403" in error_text or "API_KEY_INVALID" in error_text:
-                return {"success": False, "message": "Gemini rejected the API credentials. Check your key and project permissions in .env, then restart Flask."}
-            # Gemini server is busy
-            if "503" in error_text or "UNAVAILABLE" in error_text:
-                return {
-                    "success": False,
-                    "message": (
-                        "🤖 BookSphere AI is temporarily busy because "
-                        "Gemini is experiencing high demand.\n\n"
-                        "Please wait a minute and try again."
-                    )
-                }
-
-            # API quota exceeded
-            if "429" in error_text or "RESOURCE_EXHAUSTED" in error_text:
-                return {
-                    "success": False,
-                    "message": (
-                        "⚠️ Gemini API request limit reached.\n\n"
-                        "Please try again later."
-                    )
-                }
-
-            # Wrong model name
-            if "404" in error_text or "NOT_FOUND" in error_text:
-                return {
-                    "success": False,
-                    "message": (
-                        "⚠️ The configured Gemini model could not be found.\n"
-                        "Please check your GEMINI_MODEL setting."
-                    )
-                }
-
-            # Any other error
             return {
                 "success": False,
-                "message": (
-                    "❌ BookSphere AI couldn't complete your request.\n\n"
-                    "Please try again in a few moments."
-                )
+                "message": "Unable to initialize Gemini."
             }
+
+        for model in self.models:
+
+            try:
+                print("TRYING GEMINI:", model, flush=True)
+
+                response = self.client.models.generate_content(
+                    model=model,
+                    contents=prompt.strip()
+                )
+
+                answer = response.text
+
+                if not answer or not answer.strip():
+                    print("GEMINI EMPTY RESPONSE", flush=True)
+                    continue
+
+                print("GEMINI SUCCESS:", model, flush=True)
+
+                return {
+                    "success": True,
+                    "message": answer,
+                    "model": model
+                }
+
+            except Exception as error:
+
+                code = str(getattr(error, "code", ""))
+                error_text = str(error).upper()
+
+                print(
+                    "GEMINI FAILED:",
+                    model,
+                    type(error).__name__,
+                    code,
+                    flush=True
+                )
+
+                if (
+                    code in ("401", "403")
+                    or "API_KEY_INVALID" in error_text
+                ):
+                    return {
+                        "success": False,
+                        "message": (
+                            "Gemini rejected the API credentials. "
+                            "Please check your API key."
+                        )
+                    }
+
+                if code == "400":
+                    return {
+                        "success": False,
+                        "message": "Gemini rejected the request."
+                    }
+
+                time.sleep(1)
+
+        return {
+            "success": False,
+            "message": (
+                "BookSphere AI is temporarily unavailable. "
+                "Please try again in a few moments."
+            )
+        }
 
     def recommend_books(self, user, books, request_text):
         library_text = []

@@ -23,3 +23,9 @@ static/uploads/
 *.zip
 *.pem
 *.key
+
+.env
+*.backup
+*.db
+*.sqlite
+*.sqlite3
