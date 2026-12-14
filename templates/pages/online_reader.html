@@ -1,0 +1,661 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ book.title }} | BookSphere AI</title>
+
+    <style>
+        :root {
+            --bg: #f5efe5;
+            --paper: #fffcf5;
+            --text: #493426;
+            --accent: #a65c3d;
+            --border: #ded0bf;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Georgia, serif;
+        }
+
+        body.dark {
+            --bg: #171717;
+            --paper: #242424;
+            --text: #e8e8e8;
+            --accent: #bb7958;
+            --border: #444;
+        }
+
+        body.light {
+            --bg: #f0f0f0;
+            --paper: #ffffff;
+            --text: #222222;
+            --border: #dddddd;
+        }
+
+        header {
+            padding: 18px 5%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        button, select {
+            padding: 10px 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--paper);
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .book-title {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .book-title h1 {
+            margin-bottom: 8px;
+        }
+
+        .book-title p {
+            opacity: 0.7;
+        }
+
+        .source {
+            color: var(--accent);
+            font-size: 13px;
+        }
+
+        .paper {
+            background: var(--paper);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: clamp(24px, 6vw, 55px);
+            min-height: 550px;
+            box-shadow: 0 8px 30px #00000008;
+        }
+
+        #bookContent {
+            font-size: 20px;
+            line-height: 1.9;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 25px;
+            font-size: 14px;
+        }
+
+        .progress-track {
+            height: 8px;
+            background: var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 12px 0 22px;
+        }
+
+        #progressBar {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .next {
+            background: var(--accent);
+            color: white;
+            border: none;
+        }
+
+        #saveStatus {
+            text-align: center;
+            font-size: 13px;
+            opacity: 0.8;
+            margin-top: 20px;
+        }
+
+        #readingStatus {
+            text-align: center;
+            color: var(--accent);
+            font-size: 14px;
+            margin-top: 12px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                margin: 20px auto;
+                padding: 0 12px;
+            }
+
+            .paper {
+                padding: 22px;
+            }
+
+            .book-title h1 {
+                font-size: 26px;
+            }
+
+            header {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+
+    <a id="backLink"
+       href="{{ url_for('book_details', book_id=book.id) }}">
+        ← Back to Book
+    </a>
+
+    <strong>BookSphere AI</strong>
+
+    <div class="controls">
+
+        <button onclick="changeFont(-2)">
+            A−
+        </button>
+
+        <button onclick="changeFont(2)">
+            A+
+        </button>
+
+        <select id="themeSelect"
+                onchange="changeTheme(this.value)">
+
+            <option value="">Sepia</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+
+        </select>
+
+    </div>
+
+</header>
+
+<main class="container">
+
+    <div class="book-title">
+
+        <h1>{{ book.title }}</h1>
+
+        <p>{{ book.author }}</p>
+
+        <span class="source">
+            Project Gutenberg • Online Reader
+        </span>
+
+    </div>
+
+    <div class="paper">
+
+        <div id="bookContent"></div>
+
+    </div>
+
+    <div class="progress-info">
+
+        <span>Reading Progress</span>
+
+        <span id="progressText">0%</span>
+
+    </div>
+
+    <div class="progress-track">
+
+        <div id="progressBar"></div>
+
+    </div>
+
+    <div class="navigation">
+
+        <button id="prevBtn"
+                onclick="changePage(-1)">
+
+            ← Previous
+
+        </button>
+
+        <span id="pageNumber"></span>
+
+        <button id="nextBtn"
+                class="next"
+                onclick="changePage(1)">
+
+            Next →
+
+        </button>
+
+    </div>
+
+    <p id="readingStatus">
+        {{ book.status }}
+    </p>
+
+    <p id="saveStatus" role="status">
+        Loading reading progress...
+    </p>
+
+</main>
+
+<script>
+
+    // Book data received from Flask
+
+    const pages = {{ pages | tojson }};
+    const totalPages = pages.length;
+
+    const progressURL =
+        {{ url_for('reading_progress', book_id=book.id) | tojson }};
+
+    const csrfToken =
+        {{ (csrf_token() if csrf_token is defined else '') | tojson }};
+
+    let currentPage = {{ current_page | tojson }};
+
+    let furthestPage =
+        {{ (book.furthest_page or 0) | tojson }};
+
+    let fontSize = 20;
+
+    let saveQueue = Promise.resolve();
+
+    let saveVersion = 0;
+
+
+    // Validate initial reading position
+
+    currentPage = Math.max(
+        1,
+        Math.min(currentPage, totalPages)
+    );
+
+    furthestPage = Math.max(
+        0,
+        Math.min(furthestPage, totalPages)
+    );
+
+
+    // Automatically save reading progress
+
+    function saveProgress() {
+
+        if (totalPages === 0) {
+            return Promise.resolve();
+        }
+
+        const pageToSave = currentPage;
+        const version = ++saveVersion;
+
+        const status = document.getElementById(
+            "saveStatus"
+        );
+
+        status.textContent = "Saving progress...";
+
+        saveQueue = saveQueue.then(async function() {
+
+            try {
+
+                const headers = {
+                    "Content-Type": "application/json"
+                };
+
+                if (csrfToken) {
+                    headers["X-CSRFToken"] = csrfToken;
+                }
+
+                const response = await fetch(
+                    progressURL,
+                    {
+                        method: "POST",
+                        headers: headers,
+                        credentials: "same-origin",
+                        body: JSON.stringify({
+                            page: pageToSave
+                        })
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        "HTTP error: " + response.status
+                    );
+                }
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(
+                        "Unable to save progress"
+                    );
+                }
+
+                if (version === saveVersion) {
+
+                    status.textContent =
+                        "✓ Reading progress saved automatically";
+
+                    document.getElementById("readingStatus")
+                        .textContent = data.status;
+
+                    document.getElementById("progressText")
+                        .textContent = data.progress + "%";
+
+                    document.getElementById("progressBar")
+                        .style.width = data.progress + "%";
+
+                }
+
+                return true;
+
+            } catch (error) {
+
+                if (version === saveVersion) {
+
+                    status.textContent =
+                        "Unable to save progress. Please try again.";
+
+                }
+
+                console.error(
+                    "Progress saving error:",
+                    error
+                );
+
+                return false;
+            }
+
+        });
+
+        return saveQueue;
+    }
+
+
+    // Display current book page
+
+    function renderPage() {
+
+        if (totalPages === 0) {
+
+            document.getElementById("bookContent")
+                .textContent = "Book content is unavailable.";
+
+            document.getElementById("prevBtn")
+                .disabled = true;
+
+            document.getElementById("nextBtn")
+                .disabled = true;
+
+            document.getElementById("saveStatus")
+                .textContent = "No reading pages available.";
+
+            return;
+        }
+
+        document.getElementById("bookContent")
+            .textContent = pages[currentPage - 1];
+
+        document.getElementById("pageNumber")
+            .textContent =
+                currentPage + " / " + totalPages;
+
+        document.getElementById("prevBtn")
+            .disabled = currentPage === 1;
+
+        document.getElementById("nextBtn")
+            .disabled = currentPage === totalPages;
+
+        furthestPage = Math.max(
+            furthestPage,
+            currentPage
+        );
+
+        const progress = Math.min(
+            100,
+            Math.floor(
+                (furthestPage / totalPages) * 100
+            )
+        );
+
+        document.getElementById("progressText")
+            .textContent = progress + "%";
+
+        document.getElementById("progressBar")
+            .style.width = progress + "%";
+    }
+
+
+    // Previous and Next page navigation
+
+    function changePage(direction) {
+
+        const nextPage = currentPage + direction;
+
+        if (nextPage < 1 || nextPage > totalPages) {
+            return;
+        }
+
+        currentPage = nextPage;
+
+        renderPage();
+
+        saveProgress();
+
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+        });
+    }
+
+
+    // Increase or decrease font size
+
+    function changeFont(amount) {
+
+        fontSize = Math.max(
+            14,
+            Math.min(36, fontSize + amount)
+        );
+
+        document.getElementById("bookContent")
+            .style.fontSize = fontSize + "px";
+
+        try {
+            localStorage.setItem(
+                "booksphere_reader_font",
+                fontSize
+            );
+        } catch (error) {
+            console.warn(error);
+        }
+    }
+
+
+    // Change reading theme
+
+    function changeTheme(theme) {
+
+        if (!["", "light", "dark"].includes(theme)) {
+            theme = "";
+        }
+
+        document.body.className = theme;
+
+        document.getElementById("themeSelect")
+            .value = theme;
+
+        try {
+            localStorage.setItem(
+                "booksphere_reader_theme",
+                theme
+            );
+        } catch (error) {
+            console.warn(error);
+        }
+    }
+
+
+    // Restore saved reader preferences
+
+    function loadPreferences() {
+
+        try {
+
+            const savedTheme = localStorage.getItem(
+                "booksphere_reader_theme"
+            );
+
+            const savedFont = localStorage.getItem(
+                "booksphere_reader_font"
+            );
+
+            if (savedTheme !== null) {
+                changeTheme(savedTheme);
+            }
+
+            if (savedFont !== null) {
+
+                const parsedFont = parseInt(savedFont, 10);
+
+                if (Number.isFinite(parsedFont)) {
+
+                    fontSize = Math.max(
+                        14,
+                        Math.min(36, parsedFont)
+                    );
+
+                    document.getElementById("bookContent")
+                        .style.fontSize = fontSize + "px";
+                }
+            }
+
+        } catch (error) {
+            console.warn(error);
+        }
+    }
+
+
+    // Keyboard navigation
+
+    document.addEventListener(
+        "keydown",
+        function(event) {
+
+            if (
+                event.target.matches(
+                    "input, select, textarea, button"
+                )
+            ) {
+                return;
+            }
+
+            if (event.key === "ArrowRight") {
+
+                event.preventDefault();
+
+                changePage(1);
+            }
+
+            if (event.key === "ArrowLeft") {
+
+                event.preventDefault();
+
+                changePage(-1);
+            }
+        }
+    );
+
+
+    // Finish saving before returning to book details
+
+    document.getElementById("backLink")
+        .addEventListener("click", async function(event) {
+
+            if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+            ) {
+                return;
+            }
+
+            event.preventDefault();
+
+            const destination = this.href;
+
+            const saved = await saveProgress();
+
+            if (
+                saved ||
+                totalPages === 0 ||
+                window.confirm(
+                    "Progress could not be saved. Leave anyway?"
+                )
+            ) {
+                window.location.href = destination;
+            }
+        });
+
+
+    // Initialize online reader
+
+    loadPreferences();
+
+    renderPage();
+
+    saveProgress();
+
+</script>
+
+</body>
+</html>

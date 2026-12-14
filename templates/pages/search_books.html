@@ -1,3 +1,4 @@
+
 {% extends "layouts/dashboard_base.html" %}
 
 {% block title %}
@@ -15,7 +16,7 @@ Search Books
 
             <span class="search-eyebrow">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
-                Powered by Google Books
+                Google Books, Open Library & Project Gutenberg
             </span>
 
             <h1>
@@ -24,8 +25,8 @@ Search Books
             </h1>
 
             <p>
-                Search millions of books, explore their details and save the
-                books you love directly to your personal library.
+                Search millions of books, discover free full-text books
+                and save your favourite books directly to your personal library.
             </p>
 
             <form
@@ -76,6 +77,7 @@ Search Books
             </form>
 
             <!-- Quick Search Suggestions -->
+
             <div class="quick-searches">
 
                 <span>Try:</span>
@@ -94,6 +96,10 @@ Search Books
 
                 <button type="button" data-query="Self improvement">
                     Self Improvement
+                </button>
+
+                <button type="button" data-query="Pride and Prejudice">
+                    Free Classic Books
                 </button>
 
             </div>
@@ -126,6 +132,7 @@ Search Books
     {% if query %}
 
     <!-- Results Header -->
+
     <section class="results-heading">
 
         <div>
@@ -146,6 +153,7 @@ Search Books
             <i class="fa-solid fa-book"></i>
 
             {{ books|length }}
+
             {% if books|length == 1 %}
                 result
             {% else %}
@@ -158,14 +166,29 @@ Search Books
 
     {% endif %}
 
+
     {% if books %}
 
     <!-- Book Results -->
+
     <section class="google-books-grid">
 
         {% for book in books %}
 
+        {% set book_id = book.google_book_id or book.id or '' %}
+
+        {% set is_gutenberg = book_id.startswith('pg:') %}
+
+        {% set is_open_library = book_id.startswith('ol:') %}
+
+        {% set has_full_text =
+            is_gutenberg and
+            (book.full_text_available|default(false))
+        %}
+
         <article class="google-book-card">
+
+            <!-- Book Cover -->
 
             <div class="book-cover-section">
 
@@ -187,25 +210,52 @@ Search Books
                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
 
                 <div class="cover-placeholder" style="display:none;">
+
                     <i class="fa-solid fa-book-open"></i>
+
                     <span>No cover available</span>
+
                 </div>
 
                 {% else %}
 
                 <div class="cover-placeholder">
+
                     <i class="fa-solid fa-book-open"></i>
+
                     <span>No cover available</span>
+
                 </div>
 
                 {% endif %}
 
+
+                <!-- Book Source Badge -->
+
                 <div class="book-source-badge">
-                    <i class="fa-brands fa-google"></i>
-                    Google Books
+
+                    <i class="fa-solid fa-book"></i>
+
+                    {% if is_gutenberg %}
+
+                        Project Gutenberg
+
+                    {% elif is_open_library %}
+
+                        Open Library
+
+                    {% else %}
+
+                        Google Books
+
+                    {% endif %}
+
                 </div>
 
             </div>
+
+
+            <!-- Book Information -->
 
             <div class="google-book-content">
 
@@ -214,62 +264,125 @@ Search Books
                     <span class="book-category">
 
                         {% if book.genre %}
+
                             {{ book.genre }}
+
                         {% elif book.categories is defined and book.categories %}
+
                             {{ book.categories }}
+
                         {% else %}
+
                             General
+
                         {% endif %}
 
                     </span>
 
                     {% if book.language %}
+
                     <span class="book-language">
+
                         {{ book.language|upper }}
+
                     </span>
+
                     {% endif %}
 
                 </div>
 
+
+                <!-- Full Text Availability -->
+
+                {% if has_full_text %}
+
+                <div class="full-book-badge">
+
+                    <i class="fa-solid fa-circle-check"></i>
+
+                    Free Full Book
+
+                </div>
+
+                {% endif %}
+
+
+                <!-- Book Title -->
+
                 <h3 title="{{ book.title }}">
+
                     {{ book.title }}
+
                 </h3>
 
+
+                <!-- Author -->
+
                 <p class="book-author">
+
                     <i class="fa-solid fa-feather-pointed"></i>
+
                     {{ book.author or "Unknown Author" }}
+
                 </p>
+
+
+                <!-- Metadata -->
 
                 <div class="book-metadata">
 
                     {% if book.publisher %}
 
                     <span>
+
                         <i class="fa-solid fa-building"></i>
+
                         {{ book.publisher }}
+
                     </span>
 
                     {% endif %}
+
 
                     {% if book.published_date %}
 
                     <span>
+
                         <i class="fa-regular fa-calendar"></i>
+
                         {{ book.published_date }}
+
                     </span>
 
                     {% endif %}
 
+
                     {% if book.page_count %}
 
                     <span>
+
                         <i class="fa-regular fa-file-lines"></i>
+
                         {{ book.page_count }} pages
+
+                    </span>
+
+                    {% elif has_full_text %}
+
+                    <span>
+
+                        <i class="fa-solid fa-book-open"></i>
+
+                        Digital Edition
+
                     </span>
 
                     {% endif %}
 
                 </div>
+
+
+                <!-- Description -->
 
                 <p class="book-description">
 
@@ -285,6 +398,53 @@ Search Books
 
                 </p>
 
+
+                <!-- Reading Availability -->
+
+                {% if has_full_text %}
+
+                <div class="reading-availability">
+
+                    <i class="fa-solid fa-book-open-reader"></i>
+
+                    <div>
+
+                        <strong>Read inside BookSphere AI</strong>
+
+                        <small>
+                            Full-text reading with automatic progress tracking.
+                            No PDF upload required.
+                        </small>
+
+                    </div>
+
+                </div>
+
+                {% elif book.preview_link %}
+
+                <div class="preview-availability">
+
+                    <i class="fa-solid fa-eye"></i>
+
+                    External preview available
+
+                </div>
+
+                {% else %}
+
+                <div class="unavailable-text">
+
+                    <i class="fa-solid fa-circle-info"></i>
+
+                    Full text not available in BookSphere AI
+
+                </div>
+
+                {% endif %}
+
+
+                <!-- Book Actions -->
+
                 <div class="book-card-actions">
 
                     <form
@@ -292,28 +452,44 @@ Search Books
                         action="{{ url_for('save_google_book') }}"
                         class="save-google-book-form">
 
+                        {% if csrf_token is defined %}
+
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}">
+
+                        {% endif %}
+
                         <input
                             type="hidden"
                             name="google_book_id"
-                            value="{{ book.google_book_id or book.id }}">
+                            value="{{ book_id }}">
 
                         <button
                             type="submit"
                             class="save-book-button">
 
                             <span class="save-default-text">
+
                                 <i class="fa-solid fa-plus"></i>
+
                                 Add to Library
+
                             </span>
 
                             <span class="save-loading-text d-none">
+
                                 <i class="fa-solid fa-spinner fa-spin"></i>
+
                                 Adding
+
                             </span>
 
                         </button>
 
                     </form>
+
 
                     {% if book.preview_link %}
 
@@ -324,7 +500,16 @@ Search Books
                         class="preview-book-button">
 
                         <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                        Preview
+
+                        {% if has_full_text %}
+
+                            View Book
+
+                        {% else %}
+
+                            Preview
+
+                        {% endif %}
 
                     </a>
 
@@ -336,6 +521,7 @@ Search Books
                         disabled>
 
                         <i class="fa-solid fa-eye-slash"></i>
+
                         No Preview
 
                     </button>
@@ -352,21 +538,29 @@ Search Books
 
     </section>
 
+
     {% elif query %}
 
     <!-- No Results -->
+
     <section class="search-empty-state">
 
         <div class="empty-icon">
+
             <i class="fa-solid fa-book-open-reader"></i>
+
         </div>
 
         <h2>No books found</h2>
 
         <p>
+
             We couldn't find any books matching
+
             <strong>“{{ query }}”</strong>.
+
             Try another title, author, ISBN or genre.
+
         </p>
 
         <button
@@ -375,15 +569,18 @@ Search Books
             id="focusSearchButton">
 
             <i class="fa-solid fa-magnifying-glass"></i>
+
             Try another search
 
         </button>
 
     </section>
 
+
     {% else %}
 
-    <!-- Initial State -->
+    <!-- Initial Discovery State -->
+
     <section class="search-discovery-section">
 
         <div class="discovery-heading">
@@ -393,7 +590,9 @@ Search Books
             <h2>What are you interested in?</h2>
 
             <p>
+
                 Choose a category or type your own search above.
+
             </p>
 
         </div>
@@ -406,13 +605,17 @@ Search Books
                 data-query="Fiction bestsellers">
 
                 <div class="discovery-icon">
+
                     <i class="fa-solid fa-dragon"></i>
+
                 </div>
 
                 <h3>Fiction</h3>
+
                 <p>Explore unforgettable stories and worlds.</p>
 
             </button>
+
 
             <button
                 type="button"
@@ -420,13 +623,17 @@ Search Books
                 data-query="Computer programming">
 
                 <div class="discovery-icon">
+
                     <i class="fa-solid fa-code"></i>
+
                 </div>
 
                 <h3>Technology</h3>
+
                 <p>Learn programming, AI and modern technology.</p>
 
             </button>
+
 
             <button
                 type="button"
@@ -434,13 +641,17 @@ Search Books
                 data-query="Cybersecurity ethical hacking">
 
                 <div class="discovery-icon">
+
                     <i class="fa-solid fa-shield-halved"></i>
+
                 </div>
 
                 <h3>Cybersecurity</h3>
+
                 <p>Discover ethical hacking and digital security.</p>
 
             </button>
+
 
             <button
                 type="button"
@@ -448,11 +659,50 @@ Search Books
                 data-query="Personal development">
 
                 <div class="discovery-icon">
+
                     <i class="fa-solid fa-seedling"></i>
+
                 </div>
 
                 <h3>Personal Growth</h3>
+
                 <p>Build better habits, focus and confidence.</p>
+
+            </button>
+
+
+            <button
+                type="button"
+                class="discovery-card"
+                data-query="Pride and Prejudice">
+
+                <div class="discovery-icon">
+
+                    <i class="fa-solid fa-book-open-reader"></i>
+
+                </div>
+
+                <h3>Free Classics</h3>
+
+                <p>Discover classic books available through Project Gutenberg.</p>
+
+            </button>
+
+
+            <button
+                type="button"
+                class="discovery-card"
+                data-query="Sherlock Holmes">
+
+                <div class="discovery-icon">
+
+                    <i class="fa-solid fa-magnifying-glass"></i>
+
+                </div>
+
+                <h3>Mystery</h3>
+
+                <p>Explore detective stories and timeless mysteries.</p>
 
             </button>
 
@@ -464,19 +714,128 @@ Search Books
 
 </div>
 
+
+<!-- Additional Gutenberg Styles -->
+
+<style>
+
+    .full-book-badge {
+
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        width: fit-content;
+        padding: 6px 11px;
+        margin: 10px 0;
+        background: #e8f5e9;
+        color: #27864a;
+        border: 1px solid #c8e6c9;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+
+    }
+
+    .reading-availability {
+
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+        margin: 12px 0;
+        background: #edf7ee;
+        border: 1px solid #d1e8d3;
+        border-radius: 10px;
+        color: #287a40;
+
+    }
+
+    .reading-availability > i {
+
+        font-size: 20px;
+
+    }
+
+    .reading-availability strong {
+
+        display: block;
+        font-size: 12px;
+        margin-bottom: 4px;
+
+    }
+
+    .reading-availability small {
+
+        display: block;
+        font-size: 11px;
+        line-height: 1.5;
+        color: #56745d;
+
+    }
+
+    .preview-availability {
+
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        color: #a65c3d;
+        margin: 12px 0;
+
+    }
+
+    .unavailable-text {
+
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        color: #888;
+        margin: 12px 0;
+
+    }
+
+    .book-source-badge {
+
+        max-width: calc(100% - 16px);
+        font-size: 10px;
+
+    }
+
+</style>
+
+
+<!-- Search and Save Functionality -->
+
 <script>
+
 document.addEventListener("DOMContentLoaded", function () {
 
-    const searchForm = document.getElementById("bookSearchForm");
-    const searchInput = document.getElementById("bookSearchInput");
-    const searchButton = document.getElementById("searchButton");
-    const searchText = document.querySelector(".search-button-text");
-    const searchLoading = document.querySelector(".search-button-loading");
-    const focusSearchButton = document.getElementById("focusSearchButton");
+    const searchForm =
+        document.getElementById("bookSearchForm");
 
-    const quickSearchButtons = document.querySelectorAll(
-        ".quick-searches button, .discovery-card"
-    );
+    const searchInput =
+        document.getElementById("bookSearchInput");
+
+    const searchButton =
+        document.getElementById("searchButton");
+
+    const searchText =
+        document.querySelector(".search-button-text");
+
+    const searchLoading =
+        document.querySelector(".search-button-loading");
+
+    const focusSearchButton =
+        document.getElementById("focusSearchButton");
+
+
+    // Quick search buttons
+
+    const quickSearchButtons =
+        document.querySelectorAll(
+            ".quick-searches button, .discovery-card"
+        );
 
     quickSearchButtons.forEach(function (button) {
 
@@ -485,32 +844,51 @@ document.addEventListener("DOMContentLoaded", function () {
             const query = button.dataset.query;
 
             if (!query) {
+
                 return;
+
             }
 
             searchInput.value = query;
+
             searchForm.requestSubmit();
 
         });
 
     });
 
+
+    // Search loading animation
+
     if (searchForm) {
 
-        searchForm.addEventListener("submit", function () {
+        searchForm.addEventListener(
+            "submit",
+            function (event) {
 
-            if (!searchInput.value.trim()) {
-                searchInput.focus();
-                return;
+                if (!searchInput.value.trim()) {
+
+                    event.preventDefault();
+
+                    searchInput.focus();
+
+                    return;
+
+                }
+
+                searchButton.disabled = true;
+
+                searchText.classList.add("d-none");
+
+                searchLoading.classList.remove("d-none");
+
             }
-
-            searchButton.disabled = true;
-            searchText.classList.add("d-none");
-            searchLoading.classList.remove("d-none");
-
-        });
+        );
 
     }
+
+
+    // Add to Library loading animation
 
     document
         .querySelectorAll(".save-google-book-form")
@@ -518,36 +896,93 @@ document.addEventListener("DOMContentLoaded", function () {
 
             form.addEventListener("submit", function () {
 
-                const button = form.querySelector(".save-book-button");
-                const defaultText = form.querySelector(".save-default-text");
-                const loadingText = form.querySelector(".save-loading-text");
+                const button =
+                    form.querySelector(".save-book-button");
+
+                const defaultText =
+                    form.querySelector(".save-default-text");
+
+                const loadingText =
+                    form.querySelector(".save-loading-text");
 
                 button.disabled = true;
+
                 defaultText.classList.add("d-none");
+
                 loadingText.classList.remove("d-none");
 
             });
 
         });
 
+
+    // Focus search input
+
     if (focusSearchButton) {
 
-        focusSearchButton.addEventListener("click", function () {
+        focusSearchButton.addEventListener(
+            "click",
+            function () {
 
-            window.scrollTo({
-                top: 0,
-                behavior: "smooth"
-            });
+                window.scrollTo({
 
-            setTimeout(function () {
-                searchInput.focus();
-            }, 400);
+                    top: 0,
 
-        });
+                    behavior: "smooth"
+
+                });
+
+                setTimeout(function () {
+
+                    searchInput.focus();
+
+                }, 400);
+
+            }
+        );
 
     }
 
+
+    // Reset buttons when returning through browser history
+
+    window.addEventListener("pageshow", function () {
+
+        if (searchButton) {
+
+            searchButton.disabled = false;
+
+            searchText.classList.remove("d-none");
+
+            searchLoading.classList.add("d-none");
+
+        }
+
+        document
+            .querySelectorAll(".save-google-book-form")
+            .forEach(function (form) {
+
+                const button =
+                    form.querySelector(".save-book-button");
+
+                const defaultText =
+                    form.querySelector(".save-default-text");
+
+                const loadingText =
+                    form.querySelector(".save-loading-text");
+
+                button.disabled = false;
+
+                defaultText.classList.remove("d-none");
+
+                loadingText.classList.add("d-none");
+
+            });
+
+    });
+
 });
+
 </script>
 
 {% endblock %}

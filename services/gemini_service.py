@@ -1,6 +1,5 @@
 import os
 
-from google import genai
 
 
 class GeminiService:
@@ -10,14 +9,13 @@ class GeminiService:
 
         self.client = None
 
-        if self.api_key:
-            self.client = genai.Client(api_key=self.api_key)
+
 
     def is_configured(self):
-        return self.client is not None
+        return bool(self.api_key)
 
     def generate_response(self, prompt):
-        if not self.client:
+        if not self.api_key:
             return {
                 "success": False,
                 "message": "Gemini API key is not configured."
@@ -30,6 +28,10 @@ class GeminiService:
             }
 
         try:
+            if self.client is None:
+                from google import genai
+                from google.genai import types
+                self.client = genai.Client(api_key=self.api_key)
             response = self.client.models.generate_content(
                 model=self.model,
                 contents=prompt.strip()
@@ -45,7 +47,12 @@ class GeminiService:
         except Exception as error:
 
             error_text = str(error)
+            print("GEMINI MODEL:", self.model, flush=True)
+            print("GEMINI ERROR TYPE:", type(error).__name__, flush=True)
+            print("GEMINI ERROR:", error_text, flush=True)
 
+            if "401" in error_text or "403" in error_text or "API_KEY_INVALID" in error_text:
+                return {"success": False, "message": "Gemini rejected the API credentials. Check your key and project permissions in .env, then restart Flask."}
             # Gemini server is busy
             if "503" in error_text or "UNAVAILABLE" in error_text:
                 return {

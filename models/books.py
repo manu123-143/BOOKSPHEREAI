@@ -1,3 +1,4 @@
+
 from extensions import db
 
 
@@ -37,19 +38,16 @@ class Book(db.Model):
         nullable=False
     )
 
-    # Local uploaded image filename
     cover = db.Column(
         db.String(500),
         default="default.png"
     )
 
-    # Remote Google Books image URL
     cover_url = db.Column(
         db.String(1000),
         nullable=True
     )
 
-    # Additional Google Books thumbnail
     thumbnail = db.Column(
         db.String(1000),
         nullable=True
@@ -81,12 +79,37 @@ class Book(db.Model):
         default=0
     )
 
+    # Uploaded PDF filename
+    pdf_file = db.Column(
+        db.String(500),
+        nullable=True
+    )
+
+    # Last visited reading page
+    current_page = db.Column(
+        db.Integer,
+        default=0,
+        nullable=False
+    )
+
+    # Furthest reading position
+    furthest_page = db.Column(
+        db.Integer,
+        default=0,
+        nullable=False
+    )
+
     language = db.Column(
         db.String(50),
         default=""
     )
 
     preview_link = db.Column(
+        db.String(1000),
+        default=""
+    )
+
+    text_url = db.Column(
         db.String(1000),
         default=""
     )
@@ -130,15 +153,6 @@ class Book(db.Model):
 
     @property
     def display_cover(self):
-        """
-        Returns the best available cover source.
-
-        Remote Google Books image:
-        cover_url or thumbnail
-
-        Local uploaded image:
-        cover
-        """
 
         if self.cover_url:
             return self.cover_url
@@ -150,6 +164,7 @@ class Book(db.Model):
 
     @property
     def has_remote_cover(self):
+
         cover_source = self.display_cover
 
         return (

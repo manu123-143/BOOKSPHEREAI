@@ -33,10 +33,7 @@ AI Assistant
                     </div>
 
                     <div class="ms-3">
-                        <h4 class="mb-0">
-                            BookSphere AI
-                        </h4>
-
+                        <h4 class="mb-0">BookSphere AI</h4>
                         <small class="text-light opacity-75">
                             Your personal reading assistant
                         </small>
@@ -44,56 +41,37 @@ AI Assistant
 
                 </div>
 
-                <div
-                    id="chatMessages"
-                    class="chat-messages"
-                >
+                <div id="chatMessages" class="chat-messages">
 
                     <div class="chat-message ai-message">
                         <div class="message-content">
                             Hello {{ current_user.username }}! 👋
                             <br><br>
-                            Ask me anything about books, authors,
+                            Ask me anything about books, authors, reading
                             recommendations, summaries, or reading plans.
                         </div>
                     </div>
 
-                    {% if user_message %}
-
-                    <div class="chat-message user-message">
-                        <div class="message-content">
-                            {{ user_message }}
-                        </div>
-                    </div>
-
-                    {% endif %}
-
                     {% if answer %}
 
-                    <div class="chat-message ai-message">
-                        <div class="message-content">
-                            {{ answer }}
-                        </div>
-                    </div>
+    <div class="chat-message user-message">
+    <div class="message-content">
+        {{ user_message }}
+    </div>
+</div>
 
-                    {% endif %}
+<div class="chat-message ai-message">
+    <div class="message-content"
+         style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ answer }}</div>
+</div>
+
+{% endif %}
 
                 </div>
 
-                <form
-                    method="POST"
-                    action="{{ url_for('ai') }}"
-                    class="ai-input-form mt-4"
-                    id="aiAssistantForm"
-                >
-
-                    {% if csrf_token is defined %}
-                        <input
-                            type="hidden"
-                            name="csrf_token"
-                            value="{{ csrf_token() }}"
-                        >
-                    {% endif %}
+                <form method="POST"
+                      action="{{ url_for('ai') }}"
+                      class="ai-input-form mt-4">
 
                     <div class="input-group">
 
@@ -102,20 +80,13 @@ AI Assistant
                             class="form-control ai-textarea"
                             rows="2"
                             placeholder="Ask BookSphere AI something..."
-                            required
-                        >{{ user_message|default('', true) }}</textarea>
+                            required>{{ user_message|default('') }}</textarea>
 
-                        <button
-                            class="btn btn-primary px-4"
-                            type="submit"
-                            id="aiSendButton"
-                        >
+                        <button class="btn btn-primary px-4"
+                                type="submit">
 
                             <i class="fa-solid fa-paper-plane"></i>
-
-                            <span class="send-button-text">
-                                Send
-                            </span>
+                            Send
 
                         </button>
 
@@ -141,33 +112,37 @@ AI Assistant
                     <button
                         type="button"
                         class="btn btn-outline-light suggestion-btn"
-                        data-question="Recommend five fantasy books for a beginner."
-                    >
+                        data-question="Recommend five fantasy books for a beginner.">
+
                         Recommend fantasy books
+
                     </button>
 
                     <button
                         type="button"
                         class="btn btn-outline-light suggestion-btn"
-                        data-question="Create a 30-day reading plan for me."
-                    >
+                        data-question="Create a 30-day reading plan for me.">
+
                         Create a reading plan
+
                     </button>
 
                     <button
                         type="button"
                         class="btn btn-outline-light suggestion-btn"
-                        data-question="Suggest books similar to Harry Potter."
-                    >
+                        data-question="Suggest books similar to Harry Potter.">
+
                         Books like Harry Potter
+
                     </button>
 
                     <button
                         type="button"
                         class="btn btn-outline-light suggestion-btn"
-                        data-question="How can I develop a daily reading habit?"
-                    >
+                        data-question="How can I develop a daily reading habit?">
+
                         Improve my reading habit
+
                     </button>
 
                 </div>
@@ -212,103 +187,19 @@ AI Assistant
 <script>
 document.addEventListener("DOMContentLoaded", function () {
 
-    const form =
-        document.getElementById("aiAssistantForm");
-
-    const textarea =
-        document.querySelector(".ai-textarea");
-
-    const sendButton =
-        document.getElementById("aiSendButton");
-
-    const sendButtonText =
-        sendButton
-            ? sendButton.querySelector(".send-button-text")
-            : null;
-
-    const suggestionButtons =
-        document.querySelectorAll(".suggestion-btn");
-
-    const chatMessages =
-        document.getElementById("chatMessages");
-
+    const textarea = document.querySelector(".ai-textarea");
+    const suggestionButtons = document.querySelectorAll(".suggestion-btn");
+    const chatMessages = document.getElementById("chatMessages");
 
     suggestionButtons.forEach(function (button) {
-
         button.addEventListener("click", function () {
-
-            if (!textarea) {
-                return;
-            }
-
-            textarea.value =
-                button.dataset.question || "";
-
+            textarea.value = button.dataset.question;
             textarea.focus();
-
         });
-
     });
 
-
-    if (form) {
-
-        form.addEventListener("submit", function () {
-
-            if (!sendButton) {
-                return;
-            }
-
-            sendButton.disabled = true;
-
-            if (sendButtonText) {
-                sendButtonText.textContent =
-                    "Thinking...";
-            }
-
-            const icon =
-                sendButton.querySelector("i");
-
-            if (icon) {
-                icon.className =
-                    "fa-solid fa-spinner fa-spin";
-            }
-
-        });
-
-    }
-
-
-    if (textarea && form) {
-
-        textarea.addEventListener("keydown", function (event) {
-
-            if (
-                event.key === "Enter" &&
-                !event.shiftKey
-            ) {
-
-                event.preventDefault();
-
-                if (
-                    textarea.value.trim() !== "" &&
-                    !sendButton.disabled
-                ) {
-                    form.requestSubmit();
-                }
-
-            }
-
-        });
-
-    }
-
-
     if (chatMessages) {
-
-        chatMessages.scrollTop =
-            chatMessages.scrollHeight;
-
+        chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 
 });

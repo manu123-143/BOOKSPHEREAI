@@ -6,6 +6,7 @@ from flask import (
     flash,
     request,
     session,
+    jsonify,
 )
 
 from config import Config
@@ -27,6 +28,7 @@ from werkzeug.utils import secure_filename
 
 from services.gemini_service import GeminiService
 from services.google_books_service import GoogleBooksService
+from services.gutenberg_service import GutenbergService
 
 from models.user import User
 from models.books import Book
@@ -38,24 +40,6 @@ from urllib.parse import urljoin, urlparse
 import os
 import uuid
 
-from datetime import datetime
-
-from io import BytesIO
-from flask import send_file
-
-from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import inch
-from reportlab.platypus import (
-    SimpleDocTemplate,
-    Paragraph,
-    Spacer,
-    Table,
-    TableStyle,
-    PageBreak
-)
 
 
 
@@ -67,16 +51,9 @@ from reportlab.platypus import (
 app = Flask(__name__)
 app.config.from_object(Config)
 
-app.config.setdefault(
-    "MAX_CONTENT_LENGTH",
-    5 * 1024 * 1024
-)
+app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
 
-app.config.setdefault(
-    "ALLOWED_IMAGE_EXTENSIONS",
-    {"png", "jpg", "jpeg", "webp"}
-)
-
+app.config["ALLOWED_IMAGE_EXTENSIONS"] = {"png", "jpg", "jpeg", "webp"}
 
 UPLOAD_FOLDER = os.path.join(
     app.root_path,
@@ -112,6 +89,7 @@ login_manager.login_message_category = "warning"
 
 gemini_service = GeminiService()
 google_books_service = GoogleBooksService()
+gutenberg_service = GutenbergService()
 
 
 # =========================================================
@@ -312,6 +290,9 @@ def build_book_kwargs(book_data):
         "preview_link": book_data.get(
             "preview_link"
         ),
+        "text_url": book_data.get(
+            "text_url", ""
+        ),
         "cover_url": book_data.get(
             "thumbnail"
         ),
@@ -355,7 +336,7 @@ def get_user_suggestions(
 
     query = (
         preferred_genre
-        or "popular fiction technology"
+        or "subject:fiction"
     )
 
     try:
@@ -511,9 +492,7 @@ def generate_gemini_answer(
 @app.route("/")
 def home():
 
-    suggestions = get_public_suggestions(
-        maximum=8
-    )
+    suggestions = []
 
     return render_template(
         "pages/home.html",
@@ -684,6 +663,7 @@ def register():
 def login():
 
     if current_user.is_authenticated:
+
         return redirect(
             url_for("dashboard")
         )
@@ -726,7 +706,8 @@ def login():
         user = User.query.filter(
             db.func.lower(
                 User.email
-            ) == email
+            )
+            == email
         ).first()
 
         if (
@@ -742,6 +723,12 @@ def login():
                 remember=remember
             )
 
+            flash(
+                f"Welcome back, "
+                f"{user.username}!",
+                "success"
+            )
+
             next_page = request.args.get(
                 "next"
             )
@@ -749,6 +736,7 @@ def login():
             if is_safe_redirect_url(
                 next_page
             ):
+
                 return redirect(
                     next_page
                 )
@@ -765,7 +753,6 @@ def login():
     return render_template(
         "pages/login.html"
     )
-
 
 
 # =========================================================
@@ -835,9 +822,7 @@ def dashboard():
 
     recent_books = books[:5]
 
-    suggestions = get_user_suggestions(
-        maximum=6
-    )
+    suggestions = []
 
     favorite_count = sum(
         1
@@ -869,40 +854,56 @@ def dashboard():
 # GOOGLE BOOKS SEARCH
 # =========================================================
 
+@app.route("/api/recommendations")
+@login_required
+def recommendations_api():
+    return jsonify(get_user_suggestions(maximum=6))
+
+
 @app.route("/search-books")
 @login_required
 def search_books():
 
-    query = request.args.get(
-        "q",
-        ""
-    ).strip()
+    query = request.args.get("q", "").strip()
 
     books = []
+    gutenberg_books = []
+    google_books = []
 
     if query:
 
+        # Project Gutenberg
         try:
-
-            books = (
-                google_books_service
-                .search_books(
-                    query,
-                    max_results=20
-                )
+            gutenberg_books = gutenberg_service.search_books(
+                query,
+                max_results=10
             )
 
-        except Exception as error:
+        except Exception:
+            app.logger.exception(
+                "Gutenberg search failed"
+            )
 
+        # Google Books and Open Library
+        try:
+            google_books = google_books_service.search_books(
+                query,
+                max_results=20
+            )
+
+        except Exception:
             app.logger.exception(
                 "Google Books search failed"
             )
 
-            flash(
-                "Book search failed. "
-                f"Please try again. {error}",
-                "danger"
+        # Prioritize full-text books
+        gutenberg_books.sort(
+            key=lambda book: not book.get(
+                "full_text_available", False
             )
+        )
+
+        books = gutenberg_books + google_books
 
     return render_template(
         "pages/search_books.html",
@@ -924,17 +925,14 @@ def save_google_book():
 
     google_book_id = (
         request.form
-        .get(
-            "google_book_id",
-            ""
-        )
+        .get("google_book_id", "")
         .strip()
     )
 
     if not google_book_id:
 
         flash(
-            "Invalid Google Books result.",
+            "Invalid book result.",
             "danger"
         )
 
@@ -945,17 +943,22 @@ def save_google_book():
 
     try:
 
-        book_data = (
-            google_books_service
-            .get_book(
+        if google_book_id.startswith("pg:"):
+
+            book_data = gutenberg_service.get_book(
                 google_book_id
             )
-        )
+
+        else:
+
+            book_data = google_books_service.get_book(
+                google_book_id
+            )
 
     except Exception as error:
 
         app.logger.exception(
-            "Google Books fetch failed"
+            "Book provider fetch failed"
         )
 
         flash(
@@ -1130,9 +1133,7 @@ def library():
         Book.id.desc()
     ).all()
 
-    suggestions = get_user_suggestions(
-        maximum=6
-    )
+    suggestions = []
 
     return render_template(
         "pages/library.html",
@@ -1566,6 +1567,302 @@ def book_details(book_id):
 
 
 # =========================================================
+# PDF READING SYSTEM
+# =========================================================
+
+from flask import send_from_directory, abort
+from pypdf import PdfReader
+from pathlib import Path
+
+READING_FOLDER = Path(app.instance_path) / "reading_files"
+READING_FOLDER.mkdir(parents=True, exist_ok=True)
+
+
+@app.route("/upload-pdf/<int:book_id>", methods=["POST"])
+@login_required
+def upload_book_pdf(book_id):
+
+    book = Book.query.filter_by(
+        id=book_id,
+        user_id=current_user.id
+    ).first_or_404()
+
+    pdf = request.files.get("pdf")
+
+    if not pdf or not pdf.filename.lower().endswith(".pdf"):
+        flash("Please select a valid PDF file.", "danger")
+        return redirect(url_for("book_details", book_id=book.id))
+
+    if book.pdf_file:
+        abort(409)
+
+    filename = uuid.uuid4().hex + ".pdf"
+    filepath = READING_FOLDER / filename
+
+    try:
+        pdf.save(filepath)
+
+        reader = PdfReader(filepath)
+
+        if reader.is_encrypted:
+            raise ValueError("Encrypted PDF")
+
+        total_pages = len(reader.pages)
+
+        if total_pages < 1:
+            raise ValueError("Empty PDF")
+
+        book.pdf_file = filename
+        book.page_count = total_pages
+        book.current_page = 0
+        book.furthest_page = 0
+        book.progress = 0
+        book.status = "Want to Read"
+
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        filepath.unlink(missing_ok=True)
+        flash("Unable to upload this PDF.", "danger")
+        return redirect(url_for("book_details", book_id=book.id))
+
+    flash("PDF uploaded successfully!", "success")
+
+    return redirect(url_for("read_book", book_id=book.id))
+
+
+@app.route("/read-book/<int:book_id>")
+@login_required
+def read_book(book_id):
+
+    book = Book.query.filter_by(
+        id=book_id,
+        user_id=current_user.id
+    ).first_or_404()
+
+    # Existing PDF reader
+    if book.pdf_file:
+        return render_template(
+            "pages/reader.html",
+            book=book
+        )
+
+    # Gutenberg online reader
+    if (book.google_book_id or "").startswith("pg:"):
+        return redirect(
+            url_for("online_reader", book_id=book.id)
+        )
+
+    flash("Full book content is not available.", "warning")
+
+    return redirect(
+        url_for("book_details", book_id=book.id)
+    )
+
+
+def get_gutenberg_pages(book_id):
+
+    import requests
+    import textwrap
+    import re
+
+    book_id = str(book_id).removeprefix("pg:")
+
+    if not book_id.isdigit():
+        raise ValueError("Invalid Gutenberg ID")
+
+    url = (
+        f"https://www.gutenberg.org/"
+        f"ebooks/{book_id}.txt.utf-8"
+    )
+
+    response = requests.get(url, timeout=20)
+    response.raise_for_status()
+    response.encoding = "utf-8"
+
+    content = response.text
+
+    # Remove Gutenberg header
+    content = re.sub(
+        r"^.*?\*\*\* START OF .*?\*\*\*",
+        "",
+        content,
+        count=1,
+        flags=re.DOTALL
+    )
+
+    # Remove Gutenberg footer
+    content = re.split(
+        r"\*\*\* END OF .*?\*\*\*",
+        content,
+        maxsplit=1
+    )[0]
+
+    content = content.strip()
+
+    if not content:
+        raise ValueError("Book content is empty")
+
+    # Generate virtual pages
+    pages = textwrap.wrap(
+        content,
+        width=2200,
+        replace_whitespace=False,
+        break_long_words=False,
+        break_on_hyphens=False
+    )
+
+    return pages
+
+
+@app.route("/online-reader/<int:book_id>")
+@login_required
+def online_reader(book_id):
+
+    book = Book.query.filter_by(
+        id=book_id,
+        user_id=current_user.id
+    ).first_or_404()
+
+    if not (book.google_book_id or "").startswith("pg:"):
+        abort(404)
+
+    if book.pdf_file:
+        return redirect(
+            url_for("read_book", book_id=book.id)
+        )
+
+    try:
+
+        pages = get_gutenberg_pages(
+            book.google_book_id
+        )
+
+        book.page_count = len(pages)
+
+        current_page = max(
+            1,
+            min(
+                book.current_page or 1,
+                len(pages)
+            )
+        )
+
+        db.session.commit()
+
+        return render_template(
+            "pages/online_reader.html",
+            book=book,
+            pages=pages,
+            current_page=current_page
+        )
+
+    except Exception:
+
+        db.session.rollback()
+
+        app.logger.exception(
+            "Online reader failed"
+        )
+
+        flash(
+            "Unable to retrieve the book content.",
+            "danger"
+        )
+
+        return redirect(
+            url_for("book_details", book_id=book.id)
+        )
+
+
+@app.route("/reading-file/<int:book_id>")
+@login_required
+def reading_file(book_id):
+
+    book = Book.query.filter_by(
+        id=book_id,
+        user_id=current_user.id
+    ).first_or_404()
+
+    if not book.pdf_file:
+        abort(404)
+
+    response = send_from_directory(
+        READING_FOLDER,
+        book.pdf_file,
+        mimetype="application/pdf"
+    )
+
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+
+    return response
+
+
+@app.route("/reading-progress/<int:book_id>", methods=["POST"])
+@login_required
+def reading_progress(book_id):
+
+    book = Book.query.filter_by(
+        id=book_id,
+        user_id=current_user.id
+    ).first_or_404()
+
+    if not book.page_count or not (
+        book.pdf_file
+        or (book.google_book_id or "").startswith("pg:")
+    ):
+        return jsonify({"success": False}), 400
+
+    if not request.is_json:
+        return jsonify({"success": False}), 415
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"success": False}), 400
+
+    page = data.get("page")
+
+    if type(page) is not int or not 1 <= page <= book.page_count:
+        return jsonify({"success": False}), 400
+
+    previous_furthest = book.furthest_page or 0
+    book.current_page = page
+
+    book.furthest_page = max(
+        book.furthest_page or 0,
+        page
+    )
+
+    book.progress = (
+        book.furthest_page * 100
+    ) // book.page_count
+
+    if book.progress == 100:
+        book.status = "Completed"
+    else:
+        book.status = "Reading"
+
+    for milestone in range(previous_furthest // 5 + 1, book.furthest_page // 5 + 1):
+        learning_award(current_user.id, f"read:{book.id}:{milestone}", "reading", 50, 10)
+    if previous_furthest < book.page_count <= book.furthest_page:
+        learning_award(current_user.id, f"finish:{book.id}", "reading", 500, 100)
+    db.session.commit()
+
+    return jsonify({
+        "success": True,
+        "progress": book.progress,
+        "current_page": book.current_page,
+        "status": book.status
+    })
+
+
+
+
+
+# =========================================================
 # DELETE BOOK
 # =========================================================
 
@@ -1616,7 +1913,11 @@ def delete_book(book_id):
 # =========================================================
 # AI ASSISTANT
 # =========================================================
-@app.route("/ai", methods=["GET", "POST"])
+
+@app.route(
+    "/ai",
+    methods=["GET", "POST"]
+)
 @login_required
 def ai():
 
@@ -1629,42 +1930,41 @@ def ai():
 
         user_message = (
             request.form
-            .get("message", "")
+            .get(
+                "message",
+                ""
+            )
             .strip()
         )
 
-        print("USER MESSAGE:", user_message)
-
-        result = generate_gemini_answer(
-            user_message,
-            books=books
+        result = gemini_service.generate_response(
+            user_message
         )
+        print("AI MODEL:", gemini_service.model, flush=True)
+        print("AI SUCCESS:", result["success"], flush=True)
 
-        print("AI RESULT:", result)
+        answer = result["message"]
 
-        answer = result.get(
-            "message",
-            "No response was generated."
-        )
-
-        if not result.get("success", False):
+        if not result["success"]:
 
             flash(
                 answer,
                 "danger"
             )
 
-    suggestions = get_user_suggestions(
-        maximum=6
-    )
+    suggestions = []
 
     return render_template(
         "pages/ai.html",
         answer=answer,
         user_message=user_message,
-        ai_configured=gemini_is_configured(),
+        ai_configured=(
+            gemini_is_configured()
+        ),
         suggestions=suggestions
     )
+
+
 # =========================================================
 # AI BOOK SUMMARY
 # =========================================================
@@ -1990,716 +2290,6 @@ def analytics():
         ],
     )
 
-@app.route("/analytics/export-pdf")
-@login_required
-def export_analytics_pdf():
-
-    books = get_user_books()
-
-    total_books = len(books)
-
-    completed_books = sum(
-        1
-        for book in books
-        if str(getattr(book, "status", "")).lower() == "completed"
-    )
-
-    reading_books = sum(
-        1
-        for book in books
-        if str(getattr(book, "status", "")).lower()
-        in ["reading", "currently reading"]
-    )
-
-    want_to_read_books = sum(
-        1
-        for book in books
-        if str(getattr(book, "status", "")).lower()
-        in ["want to read", "want_to_read"]
-    )
-
-    genre_counts = {}
-
-    for book in books:
-
-        book_categories = getattr(
-            book,
-            "categories",
-            ""
-        ) or ""
-
-        if isinstance(book_categories, list):
-            categories = book_categories
-        else:
-            categories = [
-                category.strip()
-                for category in str(book_categories).split(",")
-                if category.strip()
-            ]
-
-        for category in categories:
-
-            genre_counts[category] = (
-                genre_counts.get(category, 0) + 1
-            )
-
-    sorted_genres = sorted(
-        genre_counts.items(),
-        key=lambda item: item[1],
-        reverse=True
-    )
-
-    most_read_genre = (
-        sorted_genres[0][0]
-        if sorted_genres
-        else "No genre data"
-    )
-
-    pdf_buffer = BytesIO()
-
-    document = SimpleDocTemplate(
-        pdf_buffer,
-        pagesize=A4,
-        rightMargin=42,
-        leftMargin=42,
-        topMargin=45,
-        bottomMargin=45,
-        title="BookSphere AI Reading Analytics"
-    )
-
-    styles = getSampleStyleSheet()
-
-    title_style = ParagraphStyle(
-        "BookSphereTitle",
-        parent=styles["Title"],
-        fontName="Helvetica-Bold",
-        fontSize=24,
-        leading=30,
-        textColor=colors.HexColor("#4F46E5"),
-        alignment=TA_CENTER,
-        spaceAfter=8
-    )
-
-    subtitle_style = ParagraphStyle(
-        "BookSphereSubtitle",
-        parent=styles["Normal"],
-        fontName="Helvetica",
-        fontSize=11,
-        leading=16,
-        textColor=colors.HexColor("#64748B"),
-        alignment=TA_CENTER,
-        spaceAfter=24
-    )
-
-    heading_style = ParagraphStyle(
-        "BookSphereHeading",
-        parent=styles["Heading2"],
-        fontName="Helvetica-Bold",
-        fontSize=15,
-        leading=20,
-        textColor=colors.HexColor("#1E293B"),
-        spaceBefore=10,
-        spaceAfter=12
-    )
-
-    body_style = ParagraphStyle(
-        "BookSphereBody",
-        parent=styles["Normal"],
-        fontName="Helvetica",
-        fontSize=10,
-        leading=15,
-        textColor=colors.HexColor("#334155")
-    )
-
-    story = []
-
-    story.append(
-        Paragraph(
-            "BookSphere AI",
-            title_style
-        )
-    )
-
-    story.append(
-        Paragraph(
-            "Personal Reading Analytics Report",
-            subtitle_style
-        )
-    )
-
-    account_information = [
-        [
-            "Reader",
-            current_user.username
-        ],
-        [
-            "Email",
-            current_user.email
-        ],
-        [
-            "Report generated",
-            datetime.now().strftime(
-                "%d %B %Y, %I:%M %p"
-            )
-        ]
-    ]
-
-    account_table = Table(
-        account_information,
-        colWidths=[
-            1.7 * inch,
-            4.8 * inch
-        ]
-    )
-
-    account_table.setStyle(
-        TableStyle([
-            (
-                "BACKGROUND",
-                (0, 0),
-                (0, -1),
-                colors.HexColor("#EEF2FF")
-            ),
-            (
-                "TEXTCOLOR",
-                (0, 0),
-                (0, -1),
-                colors.HexColor("#4338CA")
-            ),
-            (
-                "FONTNAME",
-                (0, 0),
-                (0, -1),
-                "Helvetica-Bold"
-            ),
-            (
-                "FONTNAME",
-                (1, 0),
-                (1, -1),
-                "Helvetica"
-            ),
-            (
-                "FONTSIZE",
-                (0, 0),
-                (-1, -1),
-                10
-            ),
-            (
-                "TEXTCOLOR",
-                (1, 0),
-                (1, -1),
-                colors.HexColor("#334155")
-            ),
-            (
-                "GRID",
-                (0, 0),
-                (-1, -1),
-                0.5,
-                colors.HexColor("#CBD5E1")
-            ),
-            (
-                "VALIGN",
-                (0, 0),
-                (-1, -1),
-                "MIDDLE"
-            ),
-            (
-                "LEFTPADDING",
-                (0, 0),
-                (-1, -1),
-                10
-            ),
-            (
-                "RIGHTPADDING",
-                (0, 0),
-                (-1, -1),
-                10
-            ),
-            (
-                "TOPPADDING",
-                (0, 0),
-                (-1, -1),
-                9
-            ),
-            (
-                "BOTTOMPADDING",
-                (0, 0),
-                (-1, -1),
-                9
-            )
-        ])
-    )
-
-    story.append(account_table)
-    story.append(Spacer(1, 22))
-
-    story.append(
-        Paragraph(
-            "Reading overview",
-            heading_style
-        )
-    )
-
-    overview_data = [
-        [
-            "Total books",
-            "Completed",
-            "Currently reading",
-            "Want to read"
-        ],
-        [
-            str(total_books),
-            str(completed_books),
-            str(reading_books),
-            str(want_to_read_books)
-        ]
-    ]
-
-    overview_table = Table(
-        overview_data,
-        colWidths=[
-            1.62 * inch,
-            1.62 * inch,
-            1.62 * inch,
-            1.62 * inch
-        ]
-    )
-
-    overview_table.setStyle(
-        TableStyle([
-            (
-                "BACKGROUND",
-                (0, 0),
-                (-1, 0),
-                colors.HexColor("#4F46E5")
-            ),
-            (
-                "TEXTCOLOR",
-                (0, 0),
-                (-1, 0),
-                colors.white
-            ),
-            (
-                "BACKGROUND",
-                (0, 1),
-                (-1, 1),
-                colors.HexColor("#F8FAFC")
-            ),
-            (
-                "TEXTCOLOR",
-                (0, 1),
-                (-1, 1),
-                colors.HexColor("#0F172A")
-            ),
-            (
-                "FONTNAME",
-                (0, 0),
-                (-1, 0),
-                "Helvetica-Bold"
-            ),
-            (
-                "FONTNAME",
-                (0, 1),
-                (-1, 1),
-                "Helvetica-Bold"
-            ),
-            (
-                "FONTSIZE",
-                (0, 0),
-                (-1, 0),
-                9
-            ),
-            (
-                "FONTSIZE",
-                (0, 1),
-                (-1, 1),
-                18
-            ),
-            (
-                "ALIGN",
-                (0, 0),
-                (-1, -1),
-                "CENTER"
-            ),
-            (
-                "VALIGN",
-                (0, 0),
-                (-1, -1),
-                "MIDDLE"
-            ),
-            (
-                "GRID",
-                (0, 0),
-                (-1, -1),
-                0.5,
-                colors.HexColor("#CBD5E1")
-            ),
-            (
-                "TOPPADDING",
-                (0, 0),
-                (-1, -1),
-                12
-            ),
-            (
-                "BOTTOMPADDING",
-                (0, 0),
-                (-1, -1),
-                12
-            )
-        ])
-    )
-
-    story.append(overview_table)
-    story.append(Spacer(1, 22))
-
-    story.append(
-        Paragraph(
-            "Genre distribution",
-            heading_style
-        )
-    )
-
-    if sorted_genres:
-
-        genre_data = [
-            [
-                "Genre",
-                "Number of books"
-            ]
-        ]
-
-        for genre, count in sorted_genres:
-
-            genre_data.append([
-                Paragraph(
-                    genre,
-                    body_style
-                ),
-                str(count)
-            ])
-
-        genre_table = Table(
-            genre_data,
-            colWidths=[
-                5.2 * inch,
-                1.3 * inch
-            ],
-            repeatRows=1
-        )
-
-        genre_table.setStyle(
-            TableStyle([
-                (
-                    "BACKGROUND",
-                    (0, 0),
-                    (-1, 0),
-                    colors.HexColor("#7C3AED")
-                ),
-                (
-                    "TEXTCOLOR",
-                    (0, 0),
-                    (-1, 0),
-                    colors.white
-                ),
-                (
-                    "FONTNAME",
-                    (0, 0),
-                    (-1, 0),
-                    "Helvetica-Bold"
-                ),
-                (
-                    "FONTNAME",
-                    (0, 1),
-                    (-1, -1),
-                    "Helvetica"
-                ),
-                (
-                    "FONTSIZE",
-                    (0, 0),
-                    (-1, -1),
-                    10
-                ),
-                (
-                    "ALIGN",
-                    (1, 1),
-                    (1, -1),
-                    "CENTER"
-                ),
-                (
-                    "ROWBACKGROUNDS",
-                    (0, 1),
-                    (-1, -1),
-                    [
-                        colors.HexColor("#F8FAFC"),
-                        colors.HexColor("#EEF2FF")
-                    ]
-                ),
-                (
-                    "GRID",
-                    (0, 0),
-                    (-1, -1),
-                    0.5,
-                    colors.HexColor("#CBD5E1")
-                ),
-                (
-                    "VALIGN",
-                    (0, 0),
-                    (-1, -1),
-                    "MIDDLE"
-                ),
-                (
-                    "LEFTPADDING",
-                    (0, 0),
-                    (-1, -1),
-                    9
-                ),
-                (
-                    "RIGHTPADDING",
-                    (0, 0),
-                    (-1, -1),
-                    9
-                ),
-                (
-                    "TOPPADDING",
-                    (0, 0),
-                    (-1, -1),
-                    8
-                ),
-                (
-                    "BOTTOMPADDING",
-                    (0, 0),
-                    (-1, -1),
-                    8
-                )
-            ])
-        )
-
-        story.append(genre_table)
-
-    else:
-
-        story.append(
-            Paragraph(
-                "No genre information is currently available.",
-                body_style
-            )
-        )
-
-    story.append(Spacer(1, 22))
-
-    story.append(
-        Paragraph(
-            "Reading insight",
-            heading_style
-        )
-    )
-
-    story.append(
-        Paragraph(
-            (
-                f"Your most common library genre is "
-                f"<b>{most_read_genre}</b>. "
-                f"You currently have <b>{total_books}</b> books "
-                f"in your BookSphere AI library."
-            ),
-            body_style
-        )
-    )
-
-    story.append(PageBreak())
-
-    story.append(
-        Paragraph(
-            "Library details",
-            heading_style
-        )
-    )
-
-    if books:
-
-        library_data = [
-            [
-                "Title",
-                "Author",
-                "Status",
-                "Progress"
-            ]
-        ]
-
-        for book in books:
-
-            title = getattr(
-                book,
-                "title",
-                "Untitled"
-            ) or "Untitled"
-
-            author = getattr(
-                book,
-                "author",
-                "Unknown author"
-            ) or "Unknown author"
-
-            status = getattr(
-                book,
-                "status",
-                "Want to Read"
-            ) or "Want to Read"
-
-            progress = getattr(
-                book,
-                "progress",
-                0
-            ) or 0
-
-            try:
-                progress_text = (
-                    f"{int(progress)}%"
-                )
-            except (TypeError, ValueError):
-                progress_text = "0%"
-
-            library_data.append([
-                Paragraph(
-                    str(title),
-                    body_style
-                ),
-                Paragraph(
-                    str(author),
-                    body_style
-                ),
-                Paragraph(
-                    str(status),
-                    body_style
-                ),
-                progress_text
-            ])
-
-        library_table = Table(
-            library_data,
-            colWidths=[
-                2.45 * inch,
-                1.75 * inch,
-                1.45 * inch,
-                0.85 * inch
-            ],
-            repeatRows=1
-        )
-
-        library_table.setStyle(
-            TableStyle([
-                (
-                    "BACKGROUND",
-                    (0, 0),
-                    (-1, 0),
-                    colors.HexColor("#1E293B")
-                ),
-                (
-                    "TEXTCOLOR",
-                    (0, 0),
-                    (-1, 0),
-                    colors.white
-                ),
-                (
-                    "FONTNAME",
-                    (0, 0),
-                    (-1, 0),
-                    "Helvetica-Bold"
-                ),
-                (
-                    "FONTSIZE",
-                    (0, 0),
-                    (-1, -1),
-                    9
-                ),
-                (
-                    "ROWBACKGROUNDS",
-                    (0, 1),
-                    (-1, -1),
-                    [
-                        colors.white,
-                        colors.HexColor("#F8FAFC")
-                    ]
-                ),
-                (
-                    "GRID",
-                    (0, 0),
-                    (-1, -1),
-                    0.4,
-                    colors.HexColor("#CBD5E1")
-                ),
-                (
-                    "VALIGN",
-                    (0, 0),
-                    (-1, -1),
-                    "MIDDLE"
-                ),
-                (
-                    "ALIGN",
-                    (3, 1),
-                    (3, -1),
-                    "CENTER"
-                ),
-                (
-                    "LEFTPADDING",
-                    (0, 0),
-                    (-1, -1),
-                    7
-                ),
-                (
-                    "RIGHTPADDING",
-                    (0, 0),
-                    (-1, -1),
-                    7
-                ),
-                (
-                    "TOPPADDING",
-                    (0, 0),
-                    (-1, -1),
-                    8
-                ),
-                (
-                    "BOTTOMPADDING",
-                    (0, 0),
-                    (-1, -1),
-                    8
-                )
-            ])
-        )
-
-        story.append(library_table)
-
-    else:
-
-        story.append(
-            Paragraph(
-                "Your library does not contain any books yet.",
-                body_style
-            )
-        )
-
-    document.build(story)
-
-    pdf_buffer.seek(0)
-
-    safe_username = "".join(
-        character
-        for character in current_user.username
-        if character.isalnum()
-        or character in ("-", "_")
-    ) or "reader"
-
-    filename = (
-        f"BookSphere_Analytics_{safe_username}.pdf"
-    )
-
-    return send_file(
-        pdf_buffer,
-        as_attachment=True,
-        download_name=filename,
-        mimetype="application/pdf"
-    )
-
 
 # =========================================================
 # NOTES
@@ -2714,11 +2304,7 @@ def notes():
     books_with_notes = [
         book
         for book in books
-        if getattr(
-            book,
-            "notes",
-            ""
-        ).strip()
+        if (getattr(book, "notes", "") or "").strip()
     ]
 
     return render_template(
@@ -3174,6 +2760,9 @@ def internal_server_error(error):
 # CREATE DATABASE
 # =========================================================
 
+from learning import bp as learning_bp, award as learning_award
+app.register_blueprint(learning_bp)
+
 with app.app_context():
 
     db.create_all()
@@ -3186,6 +2775,7 @@ with app.app_context():
 if __name__ == "__main__":
 
     app.run(
-        debug=True,
-        port=5001
+        debug=False,
+        port=5001,
+        use_reloader=False
     )

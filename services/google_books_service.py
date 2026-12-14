@@ -7,8 +7,9 @@ class GoogleBooksService:
 
     def __init__(self):
         self.api_key = os.getenv("GOOGLE_BOOKS_API_KEY")
+        self.cache = {}
 
-    def search_books(self, query, max_results=12):
+    def _google_search(self, query, max_results=12):
         if not query or not query.strip():
             return []
 
@@ -26,7 +27,7 @@ class GoogleBooksService:
             response = requests.get(
                 self.BASE_URL,
                 params=parameters,
-                timeout=15
+                timeout=(3, 5)
             )
 
             response.raise_for_status()
@@ -72,10 +73,9 @@ class GoogleBooksService:
             return books
 
         except requests.RequestException as error:
-            print(f"Google Books API error: {error}")
-            return []
+            raise RuntimeError("Google Books unavailable") from error
 
-    def get_book(self, google_book_id):
+    def _google_get(self, google_book_id):
         if not google_book_id:
             return None
 
@@ -89,7 +89,7 @@ class GoogleBooksService:
             response = requests.get(
                 url,
                 params=parameters,
-                timeout=15
+                timeout=(3, 5)
             )
 
             response.raise_for_status()
@@ -126,3 +126,53 @@ class GoogleBooksService:
 
         except requests.RequestException:
             return None
+
+    def search_books(self, query, max_results=12):
+        import time
+        key = (query.strip().casefold(), max_results)
+        cached = self.cache.get(key)
+        if cached and time.monotonic() - cached[0] < 600:
+            return cached[1]
+        result = self._search_uncached(query, max_results)
+        if len(self.cache) >= 128:
+            self.cache.clear()
+        self.cache[key] = (time.monotonic(), result)
+        return result
+
+    def _search_uncached(self, query, max_results=12):
+        if not query.strip():
+            return []
+        try:
+            books = self._google_search(query, max_results)
+            if books:
+                return books
+        except (RuntimeError, ValueError):
+            pass
+        try:
+            response = requests.get("https://openlibrary.org/search.json", params={"q": query, "limit": min(max_results, 40), "fields": "key,title,author_name,cover_i,first_publish_year,number_of_pages_median,subject,publisher,language"}, timeout=(3, 5))
+            response.raise_for_status()
+            return [self._open_result(d) for d in response.json().get("docs", []) if d.get("key", "").split("/")[-1].endswith("W")]
+        except (requests.RequestException, ValueError) as error:
+            raise RuntimeError("Book providers are temporarily unavailable. Check your internet connection and try again.") from error
+
+    @staticmethod
+    def _open_result(d):
+        key = d["key"].split("/")[-1]
+        authors = d.get("author_name") or ["Unknown author"]
+        cover = d.get("cover_i")
+        categories = (d.get("subject") or [])[:3]
+        return {"google_book_id": "ol:" + key, "title": d.get("title", "Unknown title"), "authors": authors, "author": ", ".join(authors), "description": "Explore this title on Open Library.", "publisher": (d.get("publisher") or ["Unknown"])[0], "published_date": str(d.get("first_publish_year") or "Unknown"), "page_count": d.get("number_of_pages_median") or 0, "categories": categories, "genre": ", ".join(categories), "language": (d.get("language") or ["Unknown"])[0], "thumbnail": f"https://covers.openlibrary.org/b/id/{cover}-M.jpg" if cover else "", "preview_link": "https://openlibrary.org/works/" + key, "info_link": "https://openlibrary.org/works/" + key}
+
+    def get_book(self, google_book_id):
+        if not google_book_id.startswith("ol:"):
+            return self._google_get(google_book_id)
+        import re
+        key = google_book_id[3:]
+        if not re.fullmatch(r"OL[0-9]+W", key):
+            return None
+        response = requests.get("https://openlibrary.org/search.json", params={"q": "key:/works/" + key, "limit": 1, "fields": "key,title,author_name,cover_i,first_publish_year,number_of_pages_median,subject,publisher,language"}, timeout=(3, 5))
+        response.raise_for_status()
+        for doc in response.json().get("docs", []):
+            if doc.get("key", "").split("/")[-1] == key:
+                return self._open_result(doc)
+        return None

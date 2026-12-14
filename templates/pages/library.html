@@ -39,11 +39,11 @@ My Library
         gap: 9px;
         padding: 12px 20px;
         border-radius: 13px;
-        background: linear-gradient(135deg, #6c63ff, #8f67ff);
+        background: var(--accent);
         color: white;
         text-decoration: none;
         font-weight: 800;
-        box-shadow: 0 14px 30px rgba(108, 99, 255, 0.25);
+        box-shadow: 0 14px 30px var(--panel);
         transition: 0.25s ease;
     }
 
@@ -55,9 +55,9 @@ My Library
     .library-filter-card {
         padding: 18px;
         margin-bottom: 26px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid var(--line);
         border-radius: 18px;
-        background: rgba(255, 255, 255, 0.055);
+        background: var(--line);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
     }
@@ -65,16 +65,16 @@ My Library
     .library-filter-card .form-control,
     .library-filter-card .form-select {
         min-height: 48px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        border: 1px solid var(--line);
         background: rgba(255, 255, 255, 0.95);
     }
 
     .book-card {
         height: 100%;
         overflow: hidden;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid var(--line);
         border-radius: 20px;
-        background: #ffffff;
+        background: var(--surface);
         box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
         transition: 0.25s ease;
     }
@@ -88,7 +88,7 @@ My Library
         display: block;
         position: relative;
         overflow: hidden;
-        background: #ececf4;
+        background: var(--surface);
     }
 
     .book-cover {
@@ -127,12 +127,12 @@ My Library
     }
 
     .book-title-link {
-        color: #1269e8;
+        color: var(--accent);
         text-decoration: none;
     }
 
     .book-title-link:hover {
-        color: #0a4ead;
+        color: var(--accent);
     }
 
     .book-title {
@@ -144,7 +144,7 @@ My Library
     }
 
     .book-author {
-        color: #696979;
+        color: var(--accent);
         margin-bottom: 13px;
     }
 
@@ -154,7 +154,7 @@ My Library
         overflow: hidden;
         padding: 6px 10px;
         border-radius: 8px;
-        background: #1269e8;
+        background: var(--accent);
         color: white;
         font-size: 0.78rem;
         font-weight: 700;
@@ -171,14 +171,14 @@ My Library
         height: 14px;
         overflow: hidden;
         border-radius: 30px;
-        background: #e8e9ef;
+        background: var(--muted);
     }
 
     .book-progress-bar {
         height: 100%;
         min-width: 0;
         border-radius: inherit;
-        background: linear-gradient(90deg, #6c63ff, #00bce7);
+        background: linear-gradient(90deg, var(--accent), var(--accent));
         color: white;
         font-size: 0.72rem;
         text-align: center;
@@ -214,7 +214,7 @@ My Library
     }
 
     .details-button {
-        background: linear-gradient(135deg, #6c63ff, #00aee8);
+        background: var(--accent);
         color: white;
     }
 
@@ -230,7 +230,7 @@ My Library
 
     .edit-button {
         background: #ffbd22;
-        color: #221c09;
+        color: var(--panel);
     }
 
     .delete-button {
@@ -241,9 +241,9 @@ My Library
 
     .empty-library {
         padding: 70px 25px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid var(--line);
         border-radius: 20px;
-        background: rgba(255, 255, 255, 0.055);
+        background: var(--line);
         color: white;
         text-align: center;
     }

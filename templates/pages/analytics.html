@@ -28,12 +28,12 @@ Analytics | BookSphere AI
     }
 
     .analytics-header h1 span {
-        color: #8d87ff;
+        color: var(--accent);
     }
 
     .analytics-header p {
         margin: 0;
-        color: #b6b6c9;
+        color: var(--muted);
     }
 
     .export-button {
@@ -44,11 +44,11 @@ Analytics | BookSphere AI
         padding: 13px 20px;
         border: 0;
         border-radius: 12px;
-        background: linear-gradient(135deg, #6c63ff, #8f67ff);
+        background: var(--accent);
         color: white;
         text-decoration: none;
         font-weight: 800;
-        box-shadow: 0 12px 30px rgba(108, 99, 255, 0.25);
+        box-shadow: 0 12px 30px var(--panel);
         transition: 0.25s ease;
     }
 
@@ -66,8 +66,8 @@ Analytics | BookSphere AI
 
     .stat-card,
     .analytics-panel {
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(255, 255, 255, 0.055);
+        border: 1px solid var(--line);
+        background: var(--line);
         backdrop-filter: blur(18px);
         -webkit-backdrop-filter: blur(18px);
         box-shadow: 0 18px 45px rgba(0, 0, 0, 0.22);
@@ -91,8 +91,8 @@ Analytics | BookSphere AI
         place-items: center;
         margin-bottom: 18px;
         border-radius: 13px;
-        background: rgba(108, 99, 255, 0.18);
-        color: #aaa5ff;
+        background: var(--panel);
+        color: var(--muted);
         font-size: 1.2rem;
     }
 
@@ -139,7 +139,7 @@ Analytics | BookSphere AI
 
     .chart-wrapper {
         position: relative;
-        min-height: 460px;
+        min-height: 340px;
     }
 
     .no-chart-data {
@@ -159,20 +159,20 @@ Analytics | BookSphere AI
         justify-content: space-between;
         gap: 15px;
         margin-bottom: 9px;
-        color: #c7c7d6;
+        color: var(--muted);
     }
 
     .progress-track {
         height: 12px;
         overflow: hidden;
         border-radius: 30px;
-        background: rgba(255, 255, 255, 0.08);
+        background: var(--line);
     }
 
     .progress-fill {
         height: 100%;
         border-radius: inherit;
-        background: linear-gradient(90deg, #6c63ff, #00d2ff);
+        background: linear-gradient(90deg, var(--accent), var(--accent));
     }
 
     .favorite-genre {
@@ -191,8 +191,8 @@ Analytics | BookSphere AI
         place-items: center;
         margin-bottom: 20px;
         border-radius: 50%;
-        background: rgba(108, 99, 255, 0.18);
-        color: #a9a4ff;
+        background: var(--panel);
+        color: var(--accent);
         font-size: 2rem;
     }
 
@@ -221,7 +221,7 @@ Analytics | BookSphere AI
     .analytics-table th,
     .analytics-table td {
         padding: 15px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid var(--line);
         text-align: left;
     }
 
@@ -233,7 +233,7 @@ Analytics | BookSphere AI
     }
 
     .analytics-table td {
-        color: #e7e7ee;
+        color: var(--muted);
     }
 
     .analytics-book-link {
@@ -243,7 +243,7 @@ Analytics | BookSphere AI
     }
 
     .analytics-book-link:hover {
-        color: #aaa5ff;
+        color: var(--muted);
     }
 
     .status-badge {
@@ -256,7 +256,7 @@ Analytics | BookSphere AI
 
     .status-reading {
         background: rgba(0, 210, 255, 0.14);
-        color: #67e4ff;
+        color: var(--accent);
     }
 
     .status-completed {
@@ -307,13 +307,7 @@ Analytics | BookSphere AI
 
             <!-- Uses a direct path so the Analytics page still loads
                  even when the PDF route has not yet been registered. -->
-            <a
-    class="export-button"
-    href="{{ url_for('export_analytics_pdf') }}"
->
-    <i class="fa-solid fa-file-pdf"></i>
-    Export PDF
-</a>
+            <button class="btn btn-outline-secondary" onclick="window.print()">Print / Save PDF</button>
         </header>
 
         <div class="statistics-grid">
@@ -490,146 +484,41 @@ Analytics | BookSphere AI
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-    let genreLabels = {{ genre_labels | default([]) | tojson }};
-    let genreValues = {{ genre_values | default([]) | tojson }};
-
+    const genreLabels = {{ (genre_labels or []) | tojson }};
+    const genreValues = {{ (genre_values or []) | tojson }};
     const chartCanvas = document.getElementById("genreChart");
 
     if (chartCanvas && typeof Chart !== "undefined") {
-
-        // Combine the labels and values, sort them from highest to lowest,
-        // and display only the five most common genres.
-        let genreData = genreLabels.map(function(label, index) {
-            return {
-                label: label,
-                value: genreValues[index] || 0
-            };
-        });
-
-        genreData.sort(function(firstGenre, secondGenre) {
-            return secondGenre.value - firstGenre.value;
-        });
-
-        genreData = genreData.slice(0, 5);
-
-        genreLabels = genreData.map(function(item) {
-            return item.label;
-        });
-
-        genreValues = genreData.map(function(item) {
-            return item.value;
-        });
-
-        const chartColors = [
-            "#6c63ff",
-            "#00d2ff",
-            "#ff8a65",
-            "#2ed573",
-            "#ffb84d"
-        ];
-
         new Chart(chartCanvas, {
             type: "doughnut",
-
             data: {
                 labels: genreLabels,
-
                 datasets: [{
                     data: genreValues,
                     borderWidth: 2,
                     borderColor: "#171725",
-                    backgroundColor: chartColors,
-                    hoverOffset: 10
+                    backgroundColor: [
+                        "#6c63ff",
+                        "#00d2ff",
+                        "#ff8a65",
+                        "#2ed573",
+                        "#ffb84d",
+                        "#d980fa",
+                        "#ff6b81",
+                        "#70a1ff"
+                    ]
                 }]
             },
-
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                cutout: "62%",
-
                 plugins: {
                     legend: {
                         position: "bottom",
-
                         labels: {
                             color: "#d8d8e4",
                             padding: 18,
-                            usePointStyle: true,
-                            pointStyle: "circle",
-                            boxWidth: 10,
-                            boxHeight: 10,
-
-                            generateLabels: function(chart) {
-                                const data = chart.data;
-
-                                if (
-                                    !data.labels ||
-                                    !data.labels.length ||
-                                    !data.datasets ||
-                                    !data.datasets.length
-                                ) {
-                                    return [];
-                                }
-
-                                const dataset = data.datasets[0];
-
-                                return data.labels.map(function(label, index) {
-                                    const labelText = String(label);
-                                    const shortLabel =
-                                        labelText.length > 18
-                                            ? labelText.substring(0, 18) + "..."
-                                            : labelText;
-
-                                    const color = Array.isArray(dataset.backgroundColor)
-                                        ? dataset.backgroundColor[index]
-                                        : dataset.backgroundColor;
-
-                                    return {
-                                        text: shortLabel,
-                                        fillStyle: color,
-                                        strokeStyle: color,
-                                        fontColor: "#d8d8e4",
-                                        hidden: !chart.getDataVisibility(index),
-                                        index: index
-                                    };
-                                });
-                            }
-                        },
-
-                        onClick: function(event, legendItem, legend) {
-                            const chart = legend.chart;
-                            chart.toggleDataVisibility(legendItem.index);
-                            chart.update();
-                        }
-                    },
-
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                const total = context.dataset.data.reduce(
-                                    function(sum, value) {
-                                        return sum + Number(value || 0);
-                                    },
-                                    0
-                                );
-
-                                const currentValue = Number(context.raw || 0);
-                                const percentage = total
-                                    ? Math.round((currentValue / total) * 100)
-                                    : 0;
-
-                                return (
-                                    context.label +
-                                    ": " +
-                                    currentValue +
-                                    " book" +
-                                    (currentValue === 1 ? "" : "s") +
-                                    " (" +
-                                    percentage +
-                                    "%)"
-                                );
-                            }
+                            usePointStyle: true
                         }
                     }
                 }
